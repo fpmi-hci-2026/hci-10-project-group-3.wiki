@@ -12,9 +12,9 @@ Pinkmine — это кроссплатформенная система упра
 
 ## Структура wiki
 
-- [Функциональные требования](./Functional-Requirements.md)
-- [Диаграмма файлов приложения](./Application-File-Diagram.md)
-- [Дополнительная спецификация](./Additional-Specification.md)
-- [Схема базы данных](./Database-Schema.md)
-- [API-проекта](./Project-API.md)
-- [Презентация проекта](./Project-Presentation.md)
+- [Функциональные требования](Functional-Requirements)
+- [Диаграмма файлов приложения](Application-File-Diagram)
+- [Дополнительная спецификация](Additional-Specification)
+- [Схема базы данных](Database-Schema)
+- [API-проекта](Project-API)
+- [Презентация проекта](Project-Presentation)
