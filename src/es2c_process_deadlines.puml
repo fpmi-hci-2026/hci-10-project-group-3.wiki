@@ -1,0 +1,40 @@
+@startuml es2c_process_deadlines
+!include es-common.iuml
+title Pinkmine. EventStorming, Process Modeling: контроль сроков задач
+
+Timer('t_daily', 'Ежедневно в 09:00')
+Policy('pol_check', 'Каждое утро проверять\nсроки открытых задач')
+Command('c_check', 'Проверить сроки задач')
+System('s_sched', 'Планировщик задач сервера')
+DomainEvent('e_exp', 'Срок задачи истёк')
+Policy('pol_exp', 'Когда срок истёк, уведомить\nисполнителя и менеджера')
+Command('c_ntf', 'Отправить уведомление о просрочке')
+System('s_fcm', 'Firebase Cloud Messaging')
+System('s_smtp', 'Почтовый сервис (SMTP)')
+DomainEvent('e_ntf', 'Уведомление о просрочке отправлено')
+ReadModel('rm_over', 'Просроченные задачи\n(фильтр «срок истёк»)')
+Person('p_mgr', 'Менеджер проекта')
+Command('c_resched', 'Изменить срок выполнения')
+DomainEvent('e_resched', 'Срок выполнения изменён')
+Command('c_reassign', 'Переназначить исполнителя')
+DomainEvent('e_reassign', 'Исполнитель назначен')
+Hotspot('h1', 'Кому слать уведомление?\nРешение: исполнителю push,\nменеджеру email-дайджест')
+
+t_daily -right-> pol_check : запускает
+pol_check -right-> c_check : вызывает
+c_check -right-> s_sched : выполняется
+s_sched -right-> e_exp : порождает
+e_exp -down-> pol_exp : запускает
+pol_exp -left-> c_ntf : вызывает
+c_ntf -down-> s_fcm
+c_ntf -down-> s_smtp
+s_fcm -down-> e_ntf : порождает
+s_smtp -down-> e_ntf : порождает
+e_exp -down-> rm_over : обновляет
+rm_over -down-> p_mgr : используется
+p_mgr -right-> c_resched : выполняет
+c_resched -right-> e_resched : порождает
+p_mgr -down-> c_reassign : выполняет
+c_reassign -right-> e_reassign : порождает
+e_exp -right- h1
+@enduml

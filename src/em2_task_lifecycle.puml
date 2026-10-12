@@ -1,0 +1,54 @@
+@startuml em2_task_lifecycle
+!include_once https://raw.githubusercontent.com/chilit-nl/plantuml-event-modeling/main/event-modeling-lib.iuml
+title Pinkmine. Event Modeling, часть 2: жизненный цикл задачи
+$enableAutoAlias()
+$enableAutoSpacing()
+
+$configureWireframeLane(Менеджер проекта (веб), $laneAlias = "MGR")
+$configureWireframeLane(Участник команды (моб.), $laneAlias = "DEV")
+$configureEventLane(Задача, $laneAlias = "TSK", $context = "Управление задачами")
+$configureEventLane(Уведомление, $laneAlias = "NTF", $context = "Уведомления")
+
+$wireframe(Форма «Новая задача…», MGR, $alias = "w_new")
+$command(Создать задачу, $alias = "c_new")
+$event(Задача создана, TSK, $alias = "e_new")
+$view(Канбан-доска, $alias = "v_board")
+
+$wireframe(Карточка задачи, MGR, $alias = "w_card")
+$command(Назначить исполнителя, $alias = "c_asg")
+$event(Исполнитель назначен, TSK, $alias = "e_asg")
+$view(Уведомления к отправке, $alias = "v_queue")
+
+$extra(Автоматизация уведомлений, $alias = "x_ntf")
+$eventarrow(v_queue, x_ntf)
+$command(Отправить push-уведомление, $alias = "c_push")
+$event(Уведомление отправлено, NTF, $alias = "e_push")
+$view(Мои задачи, $alias = "v_my")
+$eventarrow(e_asg, v_my)
+$wireframe(Экран «Мои задачи», DEV, $alias = "w_my")
+
+$command(Взять задачу в работу, $alias = "c_wip")
+$event(Задача взята в работу, TSK, $alias = "e_wip")
+$view(Канбан-доска, $alias = "v_board2")
+
+$wireframe(Карточка задачи, DEV, $arrow = 0, $alias = "w_card2")
+$command(Добавить комментарий, $alias = "c_com")
+$event(Комментарий добавлен, TSK, $alias = "e_com")
+$view(Обсуждение задачи, $alias = "v_disc")
+
+$wireframe(Карточка задачи, DEV, $arrow = 0, $alias = "w_card3")
+$command(Отправить на проверку, $alias = "c_rev")
+$event(Задача отправлена на проверку, TSK, $alias = "e_rev")
+$view(Задачи на проверке, $alias = "v_rev")
+$wireframe(Канбан-доска, MGR, $alias = "w_board")
+
+$command(Принять задачу, $alias = "c_ok")
+$event(Задача принята, TSK, $alias = "e_ok")
+$command(Закрыть задачу, $alias = "c_cls")
+$arrow(w_board, c_cls)
+$event(Задача закрыта, TSK, $alias = "e_cls")
+$view(Сводка по проекту, $alias = "v_rep")
+$eventarrow(e_ok, v_rep)
+
+$renderEventModelingDiagram()
+@enduml

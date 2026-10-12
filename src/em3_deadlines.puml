@@ -1,0 +1,44 @@
+@startuml em3_deadlines
+!include_once https://raw.githubusercontent.com/chilit-nl/plantuml-event-modeling/main/event-modeling-lib.iuml
+title Pinkmine. Event Modeling, часть 3: контроль сроков и возврат на доработку
+$enableAutoAlias()
+$enableAutoSpacing()
+
+$configureWireframeLane(Менеджер проекта (веб), $laneAlias = "MGR")
+$configureWireframeLane(Участник команды (моб.), $laneAlias = "DEV")
+$configureEventLane(Задача, $laneAlias = "TSK", $context = "Управление задачами")
+$configureEventLane(Уведомление, $laneAlias = "NTF", $context = "Уведомления")
+
+$wireframe(Карточка задачи, MGR, $alias = "w_card")
+$command(Установить срок, $alias = "c_ddl")
+$event(Срок выполнения установлен, TSK, $alias = "e_ddl")
+$view(Открытые задачи со сроком, $alias = "v_ddl")
+
+$extra(Планировщик: ежедневно 09:00, $alias = "x_sched")
+$eventarrow(v_ddl, x_sched)
+$command(Отметить просрочку, $alias = "c_exp")
+$event(Срок задачи истёк, TSK, $alias = "e_exp")
+$view(Уведомления к отправке, $alias = "v_queue")
+
+$extra(Автоматизация уведомлений, $alias = "x_ntf")
+$eventarrow(v_queue, x_ntf)
+$command(Отправить уведомление о просрочке, $alias = "c_ntf")
+$event(Уведомление о просрочке отправлено, NTF, $alias = "e_ntf")
+$view(Мои уведомления, $alias = "v_ntf")
+$wireframe(Push на телефоне, DEV, $alias = "w_push")
+
+$view(Просроченные задачи, $alias = "v_over")
+$eventarrow(e_exp, v_over)
+$wireframe(Фильтр «Срок истёк», MGR, $alias = "w_over")
+$command(Изменить срок, $alias = "c_resched")
+$event(Срок выполнения изменён, TSK, $alias = "e_resched")
+$view(Канбан-доска, $alias = "v_board")
+
+$wireframe(Канбан-доска, MGR, $arrow = 0, $alias = "w_board")
+$command(Вернуть на доработку, $alias = "c_ret")
+$event(Задача возвращена на доработку, TSK, $alias = "e_ret")
+$view(Мои задачи, $alias = "v_my")
+$wireframe(Экран «Мои задачи», DEV, $alias = "w_my")
+
+$renderEventModelingDiagram()
+@enduml

@@ -1,0 +1,44 @@
+@startuml es2d_process_invite
+!include es-common.iuml
+title Pinkmine. EventStorming, Process Modeling: добавление участника в проект
+
+ReadModel('rm_team', 'Участники проекта и роли')
+UserInterface('ui_team', 'Веб: раздел «Команда»')
+Person('p_mgr', 'Менеджер проекта')
+Command('c_inv', 'Пригласить участника')
+DomainEvent('e_inv', 'Участник приглашён')
+Policy('pol_inv', 'Когда участник приглашён,\nотправить письмо-приглашение')
+Command('c_send', 'Отправить приглашение')
+System('s_smtp', 'Почтовый сервис (SMTP)')
+DomainEvent('e_sent', 'Приглашение отправлено')
+Person('p_new', 'Приглашённый пользователь')
+Command('c_reg', 'Зарегистрироваться по ссылке')
+DomainEvent('e_reg', 'Пользователь зарегистрирован')
+Command('c_acc', 'Принять приглашение')
+DomainEvent('e_acc', 'Приглашение принято')
+Policy('pol_acc', 'Когда приглашение принято,\nдобавить в проект с ролью\n«Участник команды»')
+Command('c_add', 'Добавить участника в проект')
+DomainEvent('e_mem', 'Участник добавлен в проект')
+ReadModel('rm_team2', 'Участники проекта и роли\n(обновлённая модель)')
+Hotspot('h1', 'Email не зарегистрирован?\nРешение: ссылка ведёт на регистрацию,\nприглашение действует 7 дней')
+
+rm_team -right-> ui_team : отображается в
+ui_team -right-> p_mgr : используется
+p_mgr -right-> c_inv : выполняет
+c_inv -right-> e_inv : порождает
+e_inv -right- h1
+e_inv -down-> pol_inv : запускает
+pol_inv -left-> c_send : вызывает
+c_send -left-> s_smtp : выполняется
+s_smtp -left-> e_sent : порождает
+e_sent -down-> p_new : получает письмо
+p_new -right-> c_acc : выполняет
+c_acc -right-> e_acc : порождает
+e_acc -right-> pol_acc : запускает
+pol_acc -right-> c_add : вызывает
+c_add -right-> e_mem : порождает
+e_mem -right-> rm_team2 : обновляет
+p_new -down-> c_reg : при отсутствии аккаунта
+c_reg -right-> e_reg : порождает
+e_reg -up-> c_acc : далее
+@enduml

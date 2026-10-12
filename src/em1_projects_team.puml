@@ -1,0 +1,39 @@
+@startuml em1_projects_team
+!include_once https://raw.githubusercontent.com/chilit-nl/plantuml-event-modeling/main/event-modeling-lib.iuml
+title Pinkmine. Event Modeling, часть 1: регистрация, проект и команда
+$enableAutoAlias()
+$enableAutoSpacing()
+
+$configureWireframeLane(Менеджер проекта (веб), $laneAlias = "MGR")
+$configureWireframeLane(Участник команды (моб.), $laneAlias = "DEV")
+$configureEventLane(Пользователь, $laneAlias = "USR", $context = "Идентификация и доступ")
+$configureEventLane(Проект, $laneAlias = "PRJ", $context = "Управление проектами")
+
+$wireframe(Экран регистрации, DEV, $alias = "w_reg")
+$command(Зарегистрировать пользователя, $alias = "c_reg")
+$event(Пользователь зарегистрирован, USR, $alias = "e_reg")
+$view(Профиль пользователя, $alias = "v_prof")
+
+$wireframe(Форма «Новый проект…», MGR, $arrow = 0, $alias = "w_proj")
+$command(Создать проект, $alias = "c_proj")
+$event(Проект создан, PRJ, $alias = "e_proj")
+$view(Список проектов, $alias = "v_projects")
+
+$wireframe(Раздел «Команда», MGR, $arrow = 0, $alias = "w_team")
+$command(Пригласить участника, $alias = "c_inv")
+$event(Участник приглашён, PRJ, $alias = "e_inv")
+$view(Ожидающие приглашения, $alias = "v_pending")
+
+$extra(Автоматизация: рассылка приглашений, $alias = "x_mail")
+$eventarrow(v_pending, x_mail)
+$command(Отправить приглашение, $alias = "c_send")
+$event(Приглашение отправлено, PRJ, $alias = "e_sent")
+
+$wireframe(Экран приглашения, DEV, $arrow = 0, $alias = "w_acc")
+$command(Принять приглашение, $alias = "c_acc")
+$event(Участник добавлен в проект, PRJ, $alias = "e_mem")
+$view(Участники проекта, $alias = "v_team")
+$wireframe(Раздел «Команда», MGR, $alias = "w_team2")
+
+$renderEventModelingDiagram()
+@enduml

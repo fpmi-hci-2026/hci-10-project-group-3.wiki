@@ -1,0 +1,54 @@
+@startuml es3b_bounded_contexts
+!include es-common.iuml
+title Pinkmine. EventStorming, Software Design: ограниченные контексты и интеграционные события
+
+package "Контекст «Идентификация и доступ»\n(Flask Blueprint auth)" as BC1 {
+  Aggregate('agg_acc', 'Учётная запись')
+}
+package "Контекст «Управление проектами»\n(Flask Blueprint projects)" as BC2 {
+  Aggregate('agg_proj', 'Проект')
+}
+package "Контекст «Управление задачами»\n(Flask Blueprint tasks)" as BC3 {
+  Aggregate('agg_task', 'Задача')
+  Aggregate('agg_com', 'Комментарий')
+}
+package "Контекст «Уведомления»\n(Flask Blueprint notifications)" as BC4 {
+  Aggregate('agg_ntf', 'Уведомление')
+}
+
+IntegrationEvent('ie_reg', 'Пользователь зарегистрирован')
+IntegrationEvent('ie_inv', 'Участник приглашён')
+IntegrationEvent('ie_mem', 'Участник добавлен в проект')
+IntegrationEvent('ie_asg', 'Исполнитель назначен')
+IntegrationEvent('ie_st', 'Статус задачи изменён')
+IntegrationEvent('ie_exp', 'Срок задачи истёк')
+IntegrationEvent('ie_com', 'Комментарий добавлен')
+
+Policy('pol_acc', 'Привязать ожидающие\nприглашения к аккаунту')
+Policy('pol_members', 'Обновить список допустимых\nисполнителей проекта')
+Policy('pol_notify', 'Сформировать и отправить\nуведомление получателям')
+
+System('sys_fcm', 'Firebase Cloud Messaging')
+System('sys_smtp', 'Почтовый сервис (SMTP)')
+
+agg_acc -down-> ie_reg : публикует
+ie_reg -down-> pol_acc
+pol_acc -down-> agg_proj : команда «Добавить участника»
+agg_proj -right-> ie_inv : публикует
+agg_proj -down-> ie_mem : публикует
+ie_mem -down-> pol_members
+pol_members -down-> agg_task
+agg_task -right-> ie_asg : публикует
+agg_task -down-> ie_st : публикует
+agg_task -down-> ie_exp : публикует
+agg_com -down-> ie_com : публикует
+agg_task -right- agg_com
+ie_inv -down-> pol_notify
+ie_asg -down-> pol_notify
+ie_st -down-> pol_notify
+ie_exp -down-> pol_notify
+ie_com -down-> pol_notify
+pol_notify -down-> agg_ntf : команда «Отправить уведомление»
+agg_ntf -down-> sys_fcm : push (мобильное приложение)
+agg_ntf -down-> sys_smtp : email (веб)
+@enduml

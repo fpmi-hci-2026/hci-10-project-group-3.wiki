@@ -1,0 +1,50 @@
+!global $LIB_BASE_LOCATION="https://raw.githubusercontent.com/tmorin/plantuml-libs/master/distribution"
+!include $LIB_BASE_LOCATION/bootstrap.puml
+include('eventstorming/bootstrap')
+include('eventstorming/Element/DomainEvent')
+include('eventstorming/Element/IntegrationEvent')
+include('eventstorming/Element/Command')
+include('eventstorming/Element/Aggregate')
+include('eventstorming/Element/Policy')
+include('eventstorming/Element/ReadModel')
+include('eventstorming/Element/UserInterface')
+include('eventstorming/Element/Person')
+include('eventstorming/Element/System')
+include('eventstorming/Element/Timer')
+include('eventstorming/Element/Comment')
+
+skinparam file<<Hotspot>> {
+    StereotypeFontSize $FONT_SIZE_SM
+    shadowing false
+    FontColor #ffffff
+    BorderColor #8b0a3e
+    BackgroundColor #dc1e64
+}
+
+skinparam file<<PivotalEvent>> {
+    StereotypeFontSize $FONT_SIZE_SM
+    shadowing false
+    FontColor $FONT_COLOR
+    BorderColor #b34700
+    BorderThickness 3
+    BackgroundColor #ff9f40
+}
+
+skinparam rectangle {
+    BorderColor #9e9e9e
+    FontColor $FONT_COLOR
+    FontStyle bold
+}
+
+skinparam package {
+    BorderColor #616161
+    FontColor $FONT_COLOR
+}
+
+!procedure Hotspot($id, $label="")
+  EsEntity('file', 'Hotspot', $id, $label)
+!endprocedure
+
+!procedure PivotalEvent($id, $label="")
+  EsEntity('file', 'PivotalEvent', $id, $label)
+!endprocedure

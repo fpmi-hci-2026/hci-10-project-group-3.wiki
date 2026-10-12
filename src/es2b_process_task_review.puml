@@ -1,0 +1,60 @@
+@startuml es2b_process_task_review
+!include es-common.iuml
+title Pinkmine. EventStorming, Process Modeling: выполнение и проверка задачи
+
+ReadModel('rm_my', 'Мои задачи')
+UserInterface('ui_mob', 'Моб. приложение:\nкарточка задачи')
+Person('p_dev', 'Участник команды')
+Command('c_start', 'Взять задачу в работу')
+DomainEvent('e_wip', 'Задача взята в работу')
+Command('c_attach', 'Прикрепить вложение')
+DomainEvent('e_att', 'Вложение прикреплено')
+Command('c_review', 'Отправить на проверку')
+DomainEvent('e_rev', 'Задача отправлена на проверку')
+Policy('pol_rev', 'Когда задача на проверке,\nуведомить менеджера')
+Command('c_ntf1', 'Отправить уведомление')
+System('s_fcm', 'Firebase Cloud Messaging')
+DomainEvent('e_ntf1', 'Уведомление менеджеру доставлено')
+
+ReadModel('rm_rev', 'Задачи на проверке')
+Person('p_mgr', 'Менеджер проекта')
+Command('c_accept', 'Принять задачу')
+DomainEvent('e_ok', 'Задача принята')
+Command('c_close', 'Закрыть задачу')
+DomainEvent('e_cls', 'Задача закрыта')
+Command('c_return', 'Вернуть на доработку')
+DomainEvent('e_ret', 'Задача возвращена на доработку')
+Policy('pol_ret', 'Когда задача возвращена,\nуведомить исполнителя')
+Command('c_ntf2', 'Отправить уведомление')
+DomainEvent('e_ntf2', 'Уведомление исполнителю доставлено')
+
+Hotspot('h1', 'Может ли исполнитель закрыть\nзадачу без проверки?\nРешение: нет, закрывает менеджер')
+Hotspot('h2', 'Офлайн-смена статуса в мобильном:\nпобеждает последнее изменение\nс сервера, пользователь уведомляется')
+
+rm_my -right-> ui_mob : отображается в
+ui_mob -right-> p_dev : используется
+p_dev -right-> c_start : выполняет
+c_start -right-> e_wip : порождает
+p_dev -down-> c_attach : выполняет
+c_attach -right-> e_att : порождает
+p_dev -down-> c_review : выполняет
+c_attach -[hidden]down- c_review
+c_review -right-> e_rev : порождает
+e_rev -right-> pol_rev : запускает
+pol_rev -right-> c_ntf1 : вызывает
+c_ntf1 -down-> s_fcm
+s_fcm -down-> e_ntf1 : порождает
+e_rev -down-> rm_rev : обновляет
+rm_rev -down-> p_mgr : используется
+p_mgr -right-> c_accept : выполняет
+c_accept -right-> e_ok : порождает
+e_ok -right-> c_close : далее
+c_close -right-> e_cls : порождает
+p_mgr -down-> c_return : выполняет
+c_return -right-> e_ret : порождает
+e_ret -right-> pol_ret : запускает
+pol_ret -right-> c_ntf2 : вызывает
+c_ntf2 -right-> e_ntf2 : порождает
+e_cls -up- h1
+e_wip -right- h2
+@enduml

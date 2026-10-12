@@ -1,0 +1,45 @@
+@startuml es2a_process_task_assign
+!include es-common.iuml
+title Pinkmine. EventStorming, Process Modeling: создание задачи и назначение исполнителя
+
+ReadModel('rm_board', 'Канбан-доска проекта\n(колонки по статусам, фильтры)')
+UserInterface('ui_new', 'Веб: форма «Новая задача…»')
+Person('p_mgr', 'Менеджер проекта')
+Command('c_create', 'Создать задачу')
+System('s_api', 'Pinkmine API (Flask)')
+DomainEvent('e_created', 'Задача создана')
+Policy('pol_hist', 'Когда задача изменена,\nзаписать изменение в историю')
+Command('c_hist', 'Записать изменение')
+DomainEvent('e_hist', 'Изменение зафиксировано в истории')
+
+Command('c_assign', 'Назначить исполнителя')
+DomainEvent('e_assigned', 'Исполнитель назначен')
+Policy('pol_notify', 'Когда исполнитель назначен,\nуведомить исполнителя')
+Command('c_notify', 'Отправить уведомление')
+System('s_fcm', 'Firebase Cloud Messaging')
+System('s_smtp', 'Почтовый сервис (SMTP)')
+DomainEvent('e_push', 'Push-уведомление доставлено')
+DomainEvent('e_mail', 'Email-уведомление отправлено')
+ReadModel('rm_my', 'Мои задачи\n(для исполнителя)')
+Hotspot('h1', 'Можно ли назначить исполнителя,\nне состоящего в проекте?\nРешение: нет, только участники')
+
+rm_board -right-> ui_new : отображается в
+ui_new -right-> p_mgr : используется
+p_mgr -right-> c_create : выполняет
+c_create -right-> s_api : обрабатывается
+s_api -right-> e_created : порождает
+e_created -down-> pol_hist : запускает
+pol_hist -left-> c_hist : вызывает
+c_hist -left-> e_hist : порождает
+
+p_mgr -down-> c_assign : выполняет
+c_assign -down-> e_assigned : порождает
+e_assigned -right-> pol_notify : запускает
+pol_notify -right-> c_notify : вызывает
+c_notify -down-> s_fcm : мобильное устройство
+c_notify -down-> s_smtp : нет устройства
+s_fcm -down-> e_push : порождает
+s_smtp -down-> e_mail : порождает
+e_assigned -down-> rm_my : обновляет
+e_assigned -left- h1
+@enduml

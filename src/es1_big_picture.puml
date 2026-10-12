@@ -1,0 +1,107 @@
+@startuml es1_big_picture
+!include es-common.iuml
+title Pinkmine. EventStorming, уровень Big Picture
+
+rectangle "Поток 1. Регистрация и доступ" as L1 {
+  DomainEvent('e_reg', 'Пользователь зарегистрирован')
+  DomainEvent('e_conf', 'Email подтверждён')
+  DomainEvent('e_login', 'Пользователь вошёл в систему')
+  DomainEvent('e_pwd', 'Пароль сброшен')
+  DomainEvent('e_logout', 'Пользователь вышел из системы')
+}
+
+rectangle "Поток 2. Проекты и команда" as L2 {
+  DomainEvent('e_ws', 'Рабочее пространство создано')
+  PivotalEvent('e_proj', 'Проект создан')
+  DomainEvent('e_inv', 'Участник приглашён')
+  DomainEvent('e_acc', 'Приглашение принято')
+  DomainEvent('e_mem', 'Участник добавлен в проект')
+  DomainEvent('e_role', 'Роль участника изменена')
+  DomainEvent('e_arch', 'Проект архивирован')
+}
+
+rectangle "Поток 3а. Планирование задачи" as L3 {
+  PivotalEvent('e_task', 'Задача создана')
+  DomainEvent('e_asg', 'Исполнитель назначен')
+  DomainEvent('e_ddl', 'Срок выполнения установлен')
+  DomainEvent('e_post', 'Задача отложена')
+}
+
+rectangle "Поток 3б. Выполнение и проверка задачи" as L3b {
+  DomainEvent('e_wip', 'Задача взята в работу')
+  DomainEvent('e_att', 'Вложение прикреплено')
+  DomainEvent('e_rev', 'Задача отправлена на проверку')
+  DomainEvent('e_ret', 'Задача возвращена на доработку')
+  DomainEvent('e_ok', 'Задача принята')
+  PivotalEvent('e_cls', 'Задача закрыта')
+}
+
+rectangle "Поток 4. Коммуникация по задаче" as L4 {
+  DomainEvent('e_com', 'Комментарий добавлен')
+  DomainEvent('e_comed', 'Комментарий отредактирован')
+  DomainEvent('e_tag', 'Тег привязан к задаче')
+}
+
+rectangle "Поток 5. Контроль и уведомления" as L5 {
+  DomainEvent('e_exp', 'Срок задачи истёк')
+  DomainEvent('e_ntf', 'Уведомление сформировано')
+  DomainEvent('e_push', 'Push-уведомление доставлено')
+  DomainEvent('e_mail', 'Email-уведомление отправлено')
+  DomainEvent('e_read', 'Уведомление прочитано')
+  DomainEvent('e_rep', 'Сводка по проекту сформирована')
+}
+
+System('sys_smtp', 'Почтовый сервис (SMTP)')
+System('sys_fcm', 'Firebase Cloud Messaging')
+
+e_reg -right-> e_conf
+e_conf -right-> e_login
+e_login -right-> e_pwd
+e_pwd -right-> e_logout
+
+e_ws -right-> e_proj
+e_proj -right-> e_inv
+e_inv -right-> e_acc
+e_acc -right-> e_mem
+e_mem -right-> e_role
+e_role -right-> e_arch
+
+e_task -right-> e_asg
+e_asg -right-> e_ddl
+e_ddl .right.> e_post : альтернатива
+e_wip -right-> e_att
+e_att -right-> e_rev
+e_rev -right-> e_ret
+e_ret -right-> e_ok
+e_ok -right-> e_cls
+
+e_com -right-> e_comed
+e_comed -right-> e_tag
+
+e_exp -right-> e_ntf
+e_ntf -right-> e_push
+e_push -right-> e_mail
+e_mail -right-> e_read
+e_read -right-> e_rep
+
+L1 -[hidden]down- L2
+L2 -[hidden]down- L3
+L3 -[hidden]down- L3b
+L3b -[hidden]down- L4
+L4 -[hidden]down- L5
+
+e_mail .down.> sys_smtp
+e_push .down.> sys_fcm
+
+Hotspot('h1', 'Приглашение на email,\nкоторый ещё не зарегистрирован?')
+Hotspot('h2', 'Может ли исполнитель\nзакрыть задачу без проверки?')
+Hotspot('h3', 'Конфликт статусов при офлайн-\nизменении в мобильном приложении')
+Hotspot('h4', 'Удаление проекта: архив\nили физическое удаление задач?')
+Hotspot('h5', 'Кому слать уведомление о просрочке:\nисполнителю, менеджеру или обоим?')
+
+e_inv .down. h1
+e_cls .down. h2
+e_wip .down. h3
+e_arch .down. h4
+e_exp .down. h5
+@enduml
