@@ -1,0 +1,70 @@
+@startuml obj_project_review
+title Pinkmine. Снимок состояния: задача отправлена на проверку
+skinparam objectAttributeIconSize 0
+
+object "ws : Рабочее пространство" as ws {
+  название = "Студия Pink"
+}
+object "prj : Проект" as prj {
+  название = "Pinkmine Mobile"
+  в архиве = false
+}
+object "jessica : Пользователь" as jessica {
+  имя = "Джесика"
+  email = "jessica@pink.dev"
+  глобальная роль = "manager"
+}
+object "ryan : Пользователь" as ryan {
+  имя = "Райан"
+  email = "ryan@pink.dev"
+}
+object "m1 : Участник проекта" as m1 {
+  роль = МЕНЕДЖЕР
+}
+object "m2 : Участник проекта" as m2 {
+  роль = УЧАСТНИК
+}
+object "inv : Приглашение" as inv {
+  email = "anna@pink.dev"
+  роль = УЧАСТНИК
+  действует до = 21.10.2026
+}
+object "t1 : Задача" as t1 {
+  название = "Экран входа"
+  статус = НА_ПРОВЕРКЕ
+  тип = ЗАДАЧА
+  срок = 16.10.2026
+  просрочена = false
+  версия = 4
+}
+object "c1 : Комментарий" as c1 {
+  текст = "Готово, проверь валидацию email"
+}
+object "h4 : Запись истории" as h4 {
+  поле = "статус"
+  старое = В_РАБОТЕ
+  новое = НА_ПРОВЕРКЕ
+}
+object "n1 : Уведомление" as n1 {
+  тип события = "Задача на проверке"
+  канал = веб
+  прочитано = false
+}
+
+ws *-- prj
+prj *-- m1
+prj *-- m2
+prj *-- inv
+m1 --> jessica
+m2 --> ryan
+inv --> jessica : пригласил
+prj *-- t1
+t1 --> m2 : исполнитель
+t1 --> jessica : автор
+t1 *-- c1
+c1 --> ryan : автор
+t1 *-- h4
+h4 --> ryan : автор
+n1 --> jessica : получатель
+n1 --> t1
+@enduml

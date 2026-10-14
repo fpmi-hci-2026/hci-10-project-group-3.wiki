@@ -1,0 +1,221 @@
+@startuml erd_pinkmine
+title Pinkmine. ERD (PostgreSQL, схема pinkmine)
+hide circle
+skinparam linetype ortho
+
+entity "roles" as roles {
+  *id : smallint <<PK>>
+  --
+  *code : text <<UQ>>
+  *name : text
+}
+entity "permissions" as permissions {
+  *id : smallint <<PK>>
+  --
+  *code : text <<UQ>>
+  description : text
+}
+entity "role_permissions" as role_permissions {
+  *role_id : smallint <<PK, FK>>
+  *permission_id : smallint <<PK, FK>>
+}
+entity "task_statuses" as task_statuses {
+  *id : smallint <<PK>>
+  --
+  *code : text <<UQ>>
+  *name : text
+  *sort_order : smallint <<UQ>>
+  *is_completed : boolean
+}
+entity "task_types" as task_types {
+  *id : smallint <<PK>>
+  --
+  *code : text <<UQ>>
+  *name : text
+}
+entity "users" as users {
+  *id : bigint <<PK>>
+  --
+  *login : text <<UQ lower>>
+  *email : text <<UQ lower>>
+  *password_hash : text
+  *first_name : text
+  *last_name : text
+  *role_id : smallint <<FK>>
+  email_confirmed_at : timestamptz
+  *created_at : timestamptz
+  *updated_at : timestamptz
+}
+entity "user_tokens" as user_tokens {
+  *id : bigint <<PK>>
+  --
+  *user_id : bigint <<FK>>
+  *purpose : text
+  *token_hash : text <<UQ>>
+  *created_at : timestamptz
+  *expires_at : timestamptz
+  used_at : timestamptz
+}
+entity "device_tokens" as device_tokens {
+  *id : bigint <<PK>>
+  --
+  *user_id : bigint <<FK>>
+  *platform : text
+  *token : text <<UQ>>
+  *created_at : timestamptz
+  *last_seen_at : timestamptz
+}
+entity "workspaces" as workspaces {
+  *id : bigint <<PK>>
+  --
+  *name : text
+  *owner_id : bigint <<FK>>
+  *created_at : timestamptz
+}
+entity "projects" as projects {
+  *id : bigint <<PK>>
+  --
+  *workspace_id : bigint <<FK>>
+  *name : text
+  description : text
+  *created_by : bigint <<FK>>
+  *created_at : timestamptz
+  archived_at : timestamptz
+}
+entity "project_members" as project_members {
+  *project_id : bigint <<PK, FK>>
+  *user_id : bigint <<PK, FK>>
+  --
+  *role_id : smallint <<FK>>
+  *joined_at : timestamptz
+}
+entity "invitations" as invitations {
+  *id : bigint <<PK>>
+  --
+  *project_id : bigint <<FK>>
+  *email : text
+  *role_id : smallint <<FK>>
+  *token_hash : text <<UQ>>
+  *invited_by : bigint <<FK>>
+  *created_at : timestamptz
+  *expires_at : timestamptz
+  accepted_at : timestamptz
+  accepted_by : bigint <<FK>>
+  revoked_at : timestamptz
+  ..
+  UQ(project_id, lower(email)) для активных
+}
+entity "tasks" as tasks {
+  *id : bigint <<PK>>
+  --
+  *project_id : bigint <<FK>>
+  *title : text
+  description : text
+  *status_id : smallint <<FK>>
+  *type_id : smallint <<FK>>
+  *author_id : bigint <<FK>>
+  assignee_user_id : bigint <<FK>>
+  due_date : date
+  overdue_notified_at : timestamptz
+  *version : integer
+  *created_at : timestamptz
+  *updated_at : timestamptz
+  ..
+  FK (project_id, assignee_user_id)
+  → project_members
+}
+entity "tags" as tags {
+  *id : bigint <<PK>>
+  --
+  *project_id : bigint <<FK>>
+  *name : text
+  *color : text
+}
+entity "task_tags" as task_tags {
+  *task_id : bigint <<PK, FK>>
+  *tag_id : bigint <<PK, FK>>
+  --
+  *project_id : bigint <<FK>>
+}
+entity "comments" as comments {
+  *id : bigint <<PK>>
+  --
+  *task_id : bigint <<FK>>
+  *author_id : bigint <<FK>>
+  *body : text
+  *created_at : timestamptz
+  edited_at : timestamptz
+}
+entity "attachments" as attachments {
+  *id : bigint <<PK>>
+  --
+  *task_id : bigint <<FK>>
+  *author_id : bigint <<FK>>
+  *file_name : text
+  *content_type : text
+  *size_bytes : bigint
+  *storage_key : text <<UQ>>
+  *created_at : timestamptz
+}
+entity "task_history" as task_history {
+  *id : bigint <<PK>>
+  --
+  *task_id : bigint <<FK>>
+  *task_version : integer
+  *author_id : bigint <<FK>>
+  *field : text
+  old_value : text
+  new_value : text
+  reason_comment_id : bigint <<FK>>
+  *created_at : timestamptz
+  ..
+  UQ(task_id, task_version, field)
+}
+entity "notifications" as notifications {
+  *id : bigint <<PK>>
+  --
+  *recipient_id : bigint <<FK>>
+  task_id : bigint <<FK>>
+  *event_type : text
+  *channel : text
+  *body : text
+  *delivery_status : text
+  *attempts : smallint
+  last_error : text
+  *created_at : timestamptz
+  sent_at : timestamptz
+  read_at : timestamptz
+}
+
+roles ||--o{ role_permissions
+permissions ||--o{ role_permissions
+roles ||--o{ users : глобальная роль
+users ||--o{ user_tokens
+users ||--o{ device_tokens
+users ||--o{ workspaces : owner
+workspaces ||--o{ projects
+users ||--o{ projects : created_by
+projects ||--|{ project_members
+users ||--o{ project_members
+roles ||--o{ project_members : роль в проекте
+projects ||--o{ invitations
+roles ||--o{ invitations
+users ||--o{ invitations : invited_by / accepted_by
+projects ||--o{ tasks
+task_statuses ||--o{ tasks
+task_types ||--o{ tasks
+users ||--o{ tasks : author
+project_members |o--o{ tasks : исполнитель
+projects ||--o{ tags
+tasks ||--o{ task_tags
+tags ||--o{ task_tags
+tasks ||--o{ comments
+users ||--o{ comments
+tasks ||--o{ attachments
+users ||--o{ attachments
+tasks ||--o{ task_history
+users ||--o{ task_history
+comments |o--o{ task_history : причина возврата
+users ||--o{ notifications : получатель
+tasks |o--o{ notifications
+@enduml

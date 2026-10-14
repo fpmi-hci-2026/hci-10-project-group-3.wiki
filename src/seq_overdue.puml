@@ -1,0 +1,28 @@
+@startuml seq_overdue
+title Pinkmine. Ежедневная фиксация просроченных задач
+autonumber
+participant "DeadlineScheduler\n(09:00)" as SCH
+participant "TaskService" as TS
+database "PostgreSQL" as DB
+participant "NotificationService" as NS
+participant "FCM" as FCM
+participant "SMTP" as SMTP
+actor "Участник команды" as R
+actor "Менеджер проекта" as M
+
+SCH -> TS : mark_overdue(today)
+TS -> DB : UPDATE tasks SET overdue_notified_at = now()\nWHERE due_date < today AND статус не завершён\nAND overdue_notified_at IS NULL\nRETURNING задачи
+DB --> TS : список задач
+loop для каждой задачи
+  TS -> NS : «Срок задачи истёк»
+  NS -> DB : INSERT notifications (исполнитель)
+  NS -> FCM : push исполнителю
+  FCM -> R : «Срок задачи «…» истёк»
+end
+SCH -> NS : send_overdue_digest() по проектам
+loop для каждого проекта с просрочками
+  NS -> DB : SELECT просроченные задачи проекта
+  NS -> SMTP : email-дайджест менеджеру
+  SMTP -> M : «Просроченные задачи проекта «…»: N»
+end
+@enduml

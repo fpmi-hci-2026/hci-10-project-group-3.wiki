@@ -1,0 +1,82 @@
+@startuml cls_backend
+title Pinkmine. Классы сервера (Flask, слой задач)
+skinparam classAttributeIconSize 0
+
+package "api (Blueprints)" {
+  class TasksBlueprint <<Blueprint>> {
+    +create_task(project_id)
+    +get_task(task_id)
+    +list_tasks(project_id, filters)
+    +patch_status(task_id)
+    +patch_assignee(task_id)
+    +patch_deadline(task_id)
+    +add_comment(task_id)
+  }
+}
+package "services" {
+  class TaskService {
+    +create(author, project_id, data) : Task
+    +change_status(user, task_id, status, version) : Task
+    +assign(user, task_id, member_id) : Task
+    +reschedule(user, task_id, due_date) : Task
+    +mark_overdue(today) : list[Task]
+  }
+  class NotificationService {
+    +notify(event : DomainEvent) : void
+    +send_overdue_digest(project_id) : void
+  }
+  class PermissionService
+  class DomainEvent {
+    name : str
+    payload : dict
+    occurred_at : datetime
+  }
+  class EventBus {
+    +publish(event : DomainEvent)
+    +subscribe(name : str, handler)
+  }
+}
+package "repositories" {
+  class TaskRepository {
+    +get(task_id) : Task
+    +find(project_id, filters) : list[Task]
+    +find_overdue(today) : list[Task]
+    +save(task : Task)
+  }
+  class NotificationRepository {
+    +save(n : Notification)
+    +unread_for(user_id) : list[Notification]
+  }
+}
+package "integrations" {
+  interface PushGateway {
+    +send(device_token, title, body, data)
+  }
+  interface MailGateway {
+    +send(to, subject, html)
+  }
+  class FcmPushGateway
+  class SmtpMailGateway
+}
+class DeadlineScheduler <<фоновая задача>> {
+  +run_daily() : void
+}
+class StatusConflictError <<exception>>
+class AccessDeniedError <<exception>>
+
+TasksBlueprint --> TaskService
+TasksBlueprint --> PermissionService
+TaskService --> TaskRepository
+TaskService --> PermissionService
+TaskService --> EventBus : публикует события
+TaskService ..> StatusConflictError : 409
+PermissionService ..> AccessDeniedError : 403
+EventBus --> NotificationService : подписчик
+NotificationService --> NotificationRepository
+NotificationService --> PushGateway
+NotificationService --> MailGateway
+FcmPushGateway ..|> PushGateway
+SmtpMailGateway ..|> MailGateway
+DeadlineScheduler --> TaskService
+DeadlineScheduler --> NotificationService
+@enduml

@@ -1,0 +1,55 @@
+@startuml cmp_system
+title Pinkmine. Диаграмма компонентов
+skinparam componentStyle uml2
+
+package "Клиенты" {
+  component "Веб-клиент (SPA)" as Web
+  component "Android-приложение (Flutter)" as Mobile {
+    component "UI и контроллеры" as MUI
+    component "Локальный кэш и\nочередь синхронизации" as MSync
+    component "Обработчик push" as MPush
+  }
+}
+
+interface "REST API /api/*" as IREST
+
+package "Сервер Pinkmine (Flask)" {
+  component "auth" as Auth
+  component "projects" as Projects
+  component "tasks" as Tasks
+  component "notifications" as Notifs
+  component "PermissionService" as Perm
+  component "EventBus" as Bus
+  component "DeadlineScheduler" as Sched
+  component "FcmPushGateway" as Fcm
+  component "SmtpMailGateway" as Smtp
+}
+
+database "PostgreSQL" as DB
+cloud "Firebase Cloud Messaging" as FCM
+cloud "SMTP-сервис" as MAIL
+
+Web --> IREST : HTTPS, JSON
+MUI --> IREST
+MSync --> IREST
+IREST --> Auth
+IREST --> Projects
+IREST --> Tasks
+IREST --> Notifs
+Projects --> Perm
+Tasks --> Perm
+Projects --> Bus : события
+Tasks --> Bus : события
+Auth --> Bus : события
+Bus --> Notifs
+Sched --> Tasks
+Notifs --> Fcm : PushGateway
+Notifs --> Smtp : MailGateway
+Fcm --> FCM
+Smtp --> MAIL
+FCM --> MPush : push
+Auth --> DB : SQL
+Projects --> DB : SQL
+Tasks --> DB : SQL
+Notifs --> DB : SQL
+@enduml

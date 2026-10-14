@@ -1,0 +1,30 @@
+@startuml uc_tasks
+left to right direction
+skinparam actorStyle awesome
+title Pinkmine. Подсистема «Работа с задачами»
+
+actor "Участник команды" as Member
+actor "Менеджер проекта" as Manager
+actor "Сервис уведомлений\n(FCM / SMTP)" as Notify <<система>>
+
+Member <|-- Manager
+
+rectangle "Работа с задачами" {
+  usecase "UC-T1\nСоздать задачу" as T1
+  usecase "UC-T2\nНазначить исполнителя" as T2
+  usecase "UC-T3\nИзменить статус задачи" as T3
+  usecase "UC-T4\nПроверить выполненную задачу" as T4
+  usecase "UC-T5\nПеренести срок выполнения" as T5
+}
+
+Member --> T1
+Member --> T3
+Manager --> T2
+Manager --> T4
+Manager --> T5
+
+T2 .> T1 : <<extend>>\n(исполнитель указан\nпри создании)
+T2 --> Notify
+T4 --> Notify
+T3 --> Notify
+@enduml

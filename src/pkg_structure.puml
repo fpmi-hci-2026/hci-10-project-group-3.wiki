@@ -1,0 +1,75 @@
+@startuml pkg_structure
+title Pinkmine. Диаграмма пакетов
+skinparam packageStyle folder
+
+package "pinkmine-server (Python)" {
+  package "app.api" as api {
+    package "auth" as api_auth {
+    }
+    package "projects" as api_projects {
+    }
+    package "tasks" as api_tasks {
+    }
+    package "notifications" as api_notifs {
+    }
+  }
+  package "app.services" as services {
+  }
+  package "app.repositories" as repos {
+  }
+  package "app.models" as models {
+  }
+  package "app.events" as events {
+  }
+  package "app.integrations" as integr {
+  }
+  package "app.scheduler" as sched {
+  }
+  package "app.core" as core {
+  }
+}
+
+package "pinkmine_mobile (Flutter)" {
+  package "lib/presentation" as m_pres {
+  }
+  package "lib/domain" as m_dom {
+  }
+  package "lib/data" as m_data {
+  }
+  package "lib/push" as m_push {
+  }
+  package "lib/core" as m_core {
+  }
+}
+
+package "pinkmine-web (SPA)" {
+  package "src/pages" as w_pages {
+  }
+  package "src/components" as w_comp {
+  }
+  package "src/api" as w_api {
+  }
+}
+
+api ..> services : <<use>>
+api ..> core : <<import>>
+services ..> repos : <<use>>
+services ..> events : <<use>>
+services ..> integr : <<use>>
+services ..> models : <<import>>
+repos ..> models : <<import>>
+sched ..> services : <<use>>
+integr ..> core : <<import>>
+
+m_pres ..> m_dom : <<import>>
+m_pres ..> m_data : <<use>>
+m_data ..> m_dom : <<import>>
+m_push ..> m_data : <<use>>
+m_data ..> m_core : <<import>>
+
+w_pages ..> w_comp : <<import>>
+w_pages ..> w_api : <<use>>
+
+m_data ..> api : <<HTTP>>
+w_api ..> api : <<HTTP>>
+@enduml

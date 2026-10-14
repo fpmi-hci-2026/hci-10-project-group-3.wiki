@@ -1,0 +1,43 @@
+@startuml seq_create_assign
+title Pinkmine. Создание задачи и уведомление исполнителя
+autonumber
+actor "Менеджер проекта" as M
+participant "Веб-клиент" as W
+participant "tasks\n(Blueprint)" as API
+participant "PermissionService" as P
+participant "TaskService" as TS
+database "PostgreSQL" as DB
+participant "EventBus" as BUS
+participant "NotificationService" as NS
+participant "FCM" as FCM
+participant "Android-приложение" as A
+actor "Участник команды" as R
+
+M -> W : «+» → «Новая задача…», заполнить форму
+W -> API : POST /api/projects/{id}/tasks\n{title, description, type, due_date, assignee_id}
+API -> P : require(user, project, "task.create")
+API -> TS : create(author, project_id, data)
+TS -> TS : проверить название, срок,\nисполнитель ∈ участники
+alt данные некорректны
+  TS --> API : ValidationError
+  API --> W : 422 {errors}
+  W --> M : ошибки у полей
+else корректны
+  TS -> DB : INSERT tasks (status = 'new'), INSERT task_history
+  TS -> BUS : publish(«Задача создана»)
+  TS -> BUS : publish(«Исполнитель назначен»)
+  TS --> API : Task
+  API --> W : 201 {task}
+  W --> M : карточка в колонке «Новая»
+  BUS -> NS : «Исполнитель назначен»
+  NS -> DB : INSERT notifications (получатель = исполнитель)
+  NS -> DB : SELECT device_tokens исполнителя
+  NS -> FCM : send(token, «Новая задача», task_id)
+  FCM -> A : push-уведомление
+  A --> R : «Вам назначена задача «…» в проекте «…»»
+  R -> A : касание уведомления
+  A -> API : GET /api/tasks/{id}
+  API --> A : 200 {task}
+  A --> R : карточка задачи
+end
+@enduml

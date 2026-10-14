@@ -1,0 +1,72 @@
+@startuml uc_overview
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+title Pinkmine. Общая диаграмма вариантов использования
+
+actor "Новый пользователь" as Guest
+actor "Участник команды" as Member
+actor "Менеджер проекта" as Manager
+actor "Администратор системы" as Admin
+actor "Firebase Cloud\nMessaging" as FCM <<система>>
+actor "Почтовый сервис\n(SMTP)" as SMTP <<система>>
+actor "Планировщик" as Sched <<система>>
+
+Member <|-- Manager
+Manager <|-- Admin
+
+rectangle "Pinkmine" {
+  package "Идентификация и доступ" {
+    usecase "Зарегистрироваться" as UC1
+    usecase "Войти в систему" as UC2
+    usecase "Восстановить пароль" as UC3
+    usecase "Настроить глобальные\nправа доступа" as UC4
+  }
+  package "Управление проектами" {
+    usecase "Создать проект" as UC5
+    usecase "Добавить участника\nв команду" as UC6
+    usecase "Пригласить участника\nпо email" as UC7
+    usecase "Принять приглашение" as UC8
+    usecase "Архивировать проект" as UC9
+  }
+  package "Управление задачами" {
+    usecase "Создать задачу" as UC10
+    usecase "Назначить исполнителя,\nтип и срок" as UC11
+    usecase "Изменить статус задачи" as UC12
+    usecase "Проверить задачу" as UC13
+    usecase "Просмотреть задачи\nсписком или доской" as UC14
+    usecase "Найти и отфильтровать\nзадачи" as UC15
+    usecase "Комментировать и\nприкреплять файлы" as UC16
+    usecase "Отметить просроченные\nзадачи" as UC17
+  }
+  package "Уведомления" {
+    usecase "Получить уведомление" as UC18
+  }
+}
+
+Guest --> UC1
+Guest --> UC8
+Member --> UC2
+Member --> UC3
+Member --> UC10
+Member --> UC12
+Member --> UC14
+Member --> UC15
+Member --> UC16
+Member --> UC18
+Manager --> UC5
+Manager --> UC6
+Manager --> UC7
+Manager --> UC9
+Manager --> UC11
+Manager --> UC13
+Admin --> UC4
+
+UC7 ..> UC6 : <<include>>
+UC8 ..> UC1 : <<include>>
+UC11 .> UC10 : <<extend>>
+UC18 --> FCM
+UC7 --> SMTP
+UC3 --> SMTP
+Sched --> UC17
+UC17 ..> UC18 : <<include>>
+@enduml

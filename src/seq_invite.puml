@@ -1,0 +1,43 @@
+@startuml seq_invite
+title Pinkmine. Приглашение участника по email
+autonumber
+actor "Менеджер проекта" as M
+participant "Веб-клиент" as W
+participant "projects\n(Blueprint)" as API
+participant "ProjectService" as PS
+database "PostgreSQL" as DB
+participant "SMTP" as SMTP
+actor "Приглашённый" as G
+participant "auth\n(Blueprint)" as AUTH
+
+M -> W : «Добавить участника…», email, роль
+W -> API : POST /api/projects/{id}/invites {email, role}
+API -> PS : invite(manager, project_id, email, role)
+PS -> DB : проверить членство и наличие пользователя
+alt уже участник
+  API --> W : 409
+  W --> M : «Пользователь уже состоит в проекте»
+else пользователь зарегистрирован
+  PS -> DB : INSERT project_members
+  API --> W : 201 {member}
+else новый email
+  PS -> DB : INSERT invitations (token, expires_at = now + 7 дней)
+  PS -> SMTP : письмо со ссылкой /invite/{token}
+  API --> W : 201 {invitation}
+  W --> M : приглашение в списке «Ожидают»
+  SMTP -> G : письмо
+  G -> W : переход по ссылке
+  W -> AUTH : POST /api/auth/register {email из приглашения, ...}
+  AUTH --> W : 201
+  W -> API : POST /api/invites/{token}/accept
+  API -> PS : accept(token, user)
+  alt токен действует
+    PS -> DB : INSERT project_members;\nUPDATE invitations SET accepted_at
+    API --> W : 200 {project}
+    W --> G : открыт проект
+  else истёк или отозван
+    API --> W : 410 Gone
+    W --> G : «Приглашение недействительно»
+  end
+end
+@enduml

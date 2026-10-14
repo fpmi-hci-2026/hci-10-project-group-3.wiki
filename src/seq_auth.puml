@@ -1,0 +1,42 @@
+@startuml seq_auth
+title Pinkmine. Регистрация и вход
+autonumber
+actor "Новый пользователь" as U
+participant "Клиент\n(веб / Android)" as C
+participant "auth\n(Blueprint)" as API
+participant "AuthService" as S
+database "PostgreSQL" as DB
+participant "SMTP" as SMTP
+
+U -> C : Заполнить форму регистрации
+C -> API : POST /api/auth/register\n{login, name, surname, email, password}
+API -> S : register(data)
+S -> DB : SELECT users WHERE email = ?
+alt email занят
+  DB --> S : найден
+  S --> API : EmailTakenError
+  API --> C : 409 {field: "email"}
+  C --> U : «Email уже используется»
+else email свободен
+  S -> S : хешировать пароль
+  S -> DB : INSERT users
+  S -> SMTP : письмо подтверждения email
+  S --> API : User
+  API --> C : 201 Created
+  C --> U : экран входа
+end
+
+U -> C : Ввести логин и пароль
+C -> API : POST /api/auth/login
+API -> S : authenticate(login, password)
+S -> DB : SELECT users WHERE login = ?
+alt данные верны
+  S --> API : токен доступа
+  API --> C : 200 {token}
+  C -> C : сохранить токен
+  C --> U : список проектов
+else неверные данные
+  API --> C : 401
+  C --> U : «Неверный логин или пароль»
+end
+@enduml

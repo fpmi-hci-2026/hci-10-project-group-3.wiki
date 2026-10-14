@@ -1,0 +1,45 @@
+@startuml dep_system
+title Pinkmine. Диаграмма развёртывания
+
+node "Компьютер пользователя" as pc <<device>> {
+  node "Браузер" as browser <<execution environment>> {
+    artifact "pinkmine-web" as spa
+  }
+}
+
+node "Смартфон Android" as phone <<device>> {
+  artifact "pinkmine.apk\n(Flutter)" as apk
+  database "Локальная БД\n(кэш задач, очередь)" as localdb
+}
+
+node "Сервер приложений" as appsrv <<device>> {
+  node "Веб-сервер" as web <<execution environment>> {
+    artifact "статика pinkmine-web" as static
+  }
+  node "Flask-приложение" as flask <<execution environment>> {
+    artifact "pinkmine-server" as srv
+  }
+  node "Фоновый процесс" as worker <<execution environment>> {
+    artifact "DeadlineScheduler" as job
+  }
+}
+
+node "Сервер БД" as dbsrv <<device>> {
+  database "PostgreSQL" as pg
+}
+
+cloud "Firebase Cloud Messaging" as fcm
+cloud "SMTP-сервис" as smtp
+
+browser --> web : HTTPS
+apk --> web : HTTPS / REST
+apk -- localdb
+web --> flask : /api
+flask --> pg : SQL
+worker --> pg : SQL
+flask --> fcm : HTTPS
+worker --> fcm : HTTPS
+flask --> smtp : SMTP
+worker --> smtp : SMTP
+fcm ..> phone : push
+@enduml

@@ -1,0 +1,85 @@
+@startuml cls_mobile
+title Pinkmine. Классы мобильного приложения (Flutter, модуль задач)
+skinparam classAttributeIconSize 0
+
+package "presentation" {
+  class MyTasksScreen <<StatelessWidget>>
+  class TaskCardScreen <<StatelessWidget>>
+  class StatusBottomSheet <<Widget>>
+  class TaskListController <<ChangeNotifier>> {
+    tasks : List<TaskModel>
+    filters : TaskFilters
+    isOffline : bool
+    +load()
+    +applyFilters(f : TaskFilters)
+    +changeStatus(taskId, status)
+  }
+}
+package "domain" {
+  class TaskModel {
+    id : int
+    title : String
+    status : TaskStatus
+    type : TaskType
+    dueDate : DateTime?
+    isOverdue : bool
+    version : int
+    pendingSync : bool
+  }
+  class TaskFilters {
+    statuses : Set<TaskStatus>
+    types : Set<TaskType>
+    assigneeId : int?
+    onlyOverdue : bool
+  }
+}
+package "data" {
+  class TaskRepository {
+    +getMyTasks() : Future<List<TaskModel>>
+    +changeStatus(taskId, status) : Future<void>
+  }
+  class ApiClient {
+    baseUrl : String
+    +get(path)
+    +patch(path, body)
+  }
+  class LocalCache <<локальная БД>> {
+    +saveTasks(list)
+    +readTasks() : List<TaskModel>
+  }
+  class SyncQueue <<локальная БД>> {
+    +enqueue(change : PendingChange)
+    +flush() : Future<SyncResult>
+  }
+  class PendingChange {
+    taskId : int
+    status : TaskStatus
+    baseVersion : int
+    createdAt : DateTime
+  }
+  class ConnectivityMonitor {
+    +onStatusChanged : Stream<bool>
+  }
+}
+package "push" {
+  class PushHandler {
+    +registerToken()
+    +onMessageOpened(data)
+  }
+}
+
+MyTasksScreen --> TaskListController
+TaskCardScreen --> TaskListController
+TaskCardScreen --> StatusBottomSheet
+TaskListController --> TaskRepository
+TaskListController o-- "0..*" TaskModel
+TaskListController --> TaskFilters
+TaskRepository --> ApiClient
+TaskRepository --> LocalCache
+TaskRepository --> SyncQueue
+TaskRepository --> ConnectivityMonitor
+SyncQueue o-- "0..*" PendingChange
+SyncQueue --> ApiClient
+PushHandler --> ApiClient : POST /api/devices
+PushHandler ..> TaskCardScreen : открывает
+@enduml

@@ -1,0 +1,39 @@
+@startuml seq_task_review
+title Pinkmine. Проверка задачи и возврат на доработку
+autonumber
+actor "Менеджер проекта" as M
+participant "Веб-клиент" as W
+participant "tasks\n(Blueprint)" as API
+participant "TaskService" as TS
+database "PostgreSQL" as DB
+participant "NotificationService" as NS
+actor "Участник команды" as R
+
+M -> W : фильтр «На проверке», открыть карточку
+W -> API : GET /api/tasks/{id}?include=comments,attachments
+API --> W : 200 {task, comments, attachments}
+alt результат принят
+  M -> W : «Принять»
+  W -> API : PATCH /api/tasks/{id}/status {status: "done"}
+  API -> TS : change_status(manager, id, done)
+  TS -> DB : UPDATE tasks; INSERT task_history
+  API --> W : 200
+  M -> W : «Закрыть»
+  W -> API : PATCH /api/tasks/{id}/status {status: "closed"}
+  API -> TS : change_status(manager, id, closed)
+  TS -> TS : проверить право task.close
+  TS -> DB : UPDATE tasks; INSERT task_history
+  TS -> NS : «Задача закрыта»
+  NS -> R : уведомление о закрытии
+else нужна доработка
+  M -> W : «Вернуть на доработку» + комментарий
+  W -> API : POST /api/tasks/{id}/comments {text}
+  API --> W : 201
+  W -> API : PATCH /api/tasks/{id}/status\n{status: "in_progress", reason_comment_id}
+  API -> TS : return_for_rework(manager, id, comment_id)
+  TS -> DB : UPDATE tasks; INSERT task_history (возврат)
+  TS -> NS : «Задача возвращена на доработку»
+  NS -> R : уведомление с текстом комментария
+  API --> W : 200
+end
+@enduml

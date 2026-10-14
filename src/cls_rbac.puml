@@ -1,0 +1,52 @@
+@startuml cls_rbac
+title Pinkmine. Роли и права доступа
+skinparam classAttributeIconSize 0
+
+class User {
+  id : int
+  email : str
+  role_id : int
+}
+class Role {
+  id : int
+  code : str
+  name : str
+}
+class Permission {
+  id : int
+  code : str
+  description : str
+}
+class RolePermission {
+  role_id : int
+  permission_id : int
+}
+class ProjectMember {
+  project_id : int
+  user_id : int
+  role_id : int
+}
+class PermissionService {
+  +has_permission(user : User, project_id : int, code : str) : bool
+  +require(user : User, project_id : int, code : str) : void
+  +update_role_permissions(admin : User, role_id : int, codes : list[str]) : void
+}
+note right of Permission
+  Примеры кодов:
+  project.create, project.archive,
+  member.add, member.invite,
+  task.create, task.assign,
+  task.set_deadline, task.close,
+  task.change_status, comment.add,
+  admin.roles.manage
+end note
+
+Role "1" -- "0..*" RolePermission
+Permission "1" -- "0..*" RolePermission
+Role "1" -- "0..*" User : глобальная роль
+User "1" -- "0..*" ProjectMember
+Role "1" -- "0..*" ProjectMember : роль в проекте
+PermissionService ..> ProjectMember : читает
+PermissionService ..> RolePermission : читает
+PermissionService ..> User : читает глобальную роль
+@enduml

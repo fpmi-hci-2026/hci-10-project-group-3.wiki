@@ -1,0 +1,50 @@
+@startuml orm_pinkmine
+title Pinkmine. ORM-отображение (модели Flask-приложения → PostgreSQL)
+left to right direction
+skinparam classAttributeIconSize 0
+
+package "app.models" {
+  class User <<Model>> {
+    role : → Role
+    memberships : list[ProjectMember]
+  }
+  class Project <<Model>> {
+    members : list[ProjectMember]
+    tasks : list[Task]
+  }
+  class ProjectMember <<Model>> {
+    role : → Role
+  }
+  class Task <<Model>> {
+    version : int (оптимистическая блокировка)
+    status : → TaskStatus
+    assignee : → ProjectMember
+    tags : list[Tag] (через task_tags)
+    comments : list[Comment]
+    history : list[TaskHistory]
+  }
+  class Comment <<Model>>
+  class TaskHistory <<Model>>
+  class Notification <<Model>>
+}
+
+package "PostgreSQL, схема pinkmine" {
+  entity users
+  entity projects
+  entity project_members
+  entity tasks
+  entity task_tags
+  entity comments
+  entity task_history
+  entity notifications
+}
+
+User ..> users : отображается
+Project ..> projects : отображается
+ProjectMember ..> project_members : отображается
+Task ..> tasks : отображается
+Task ..> task_tags : связь M:N
+Comment ..> comments : отображается
+TaskHistory ..> task_history : отображается
+Notification ..> notifications : отображается
+@enduml

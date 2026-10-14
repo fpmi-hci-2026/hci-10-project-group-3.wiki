@@ -1,0 +1,41 @@
+@startuml seq_status_mobile
+title Pinkmine. Смена статуса в Android-приложении
+autonumber
+actor "Участник команды" as R
+participant "TaskCardScreen" as UI
+participant "TaskRepository" as REPO
+participant "SyncQueue\n(локальная БД)" as Q
+participant "tasks\n(Blueprint)" as API
+participant "TaskService" as TS
+database "PostgreSQL" as DB
+
+R -> UI : касание текущего статуса
+UI --> R : нижняя панель статусов\n(без «Закрыта»)
+R -> UI : выбрать «На проверке»
+UI -> REPO : changeStatus(task_id, review)
+alt есть сеть
+  REPO -> API : PATCH /api/tasks/{id}/status\n{status: "review", version: 3}
+  API -> TS : change_status(user, id, review, 3)
+  TS -> DB : SELECT version FROM tasks
+  alt версия совпала
+    TS -> DB : UPDATE tasks SET status, version = 4;\nINSERT task_history
+    API --> REPO : 200 {status: "review", version: 4}
+    REPO --> UI : обновлено
+    UI --> R : статус «На проверке»
+  else версия устарела
+    API --> REPO : 409 TASK_VERSION_CONFLICT
+    REPO -> API : GET /api/tasks/{id}
+    API --> REPO : 200 {status: "postponed", version: 4}
+    REPO --> UI : конфликт
+    UI --> R : серверный статус + «Статус изменён\nдругим пользователем»
+  end
+else нет сети
+  REPO -> Q : enqueue(task_id, review, baseVersion = 3)
+  REPO --> UI : отложено
+  UI --> R : статус «На проверке»\n+ «ожидает синхронизации»
+  ... связь восстановлена ...
+  Q -> API : PATCH /api/tasks/{id}/status {status, version: 3}
+  API --> Q : 200 или 409
+  Q --> UI : результат синхронизации
+end
+@enduml
