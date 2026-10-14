@@ -1,0 +1,46 @@
+@startuml c4_deployment
+!include <C4/C4_Deployment>
+LAYOUT_WITH_LEGEND()
+title Pinkmine. C4, диаграмма развёртывания
+
+Deployment_Node(pc, "Компьютер пользователя", "ПК") {
+  Deployment_Node(browser, "Браузер", "Веб-браузер") {
+    Container(web, "Веб-клиент", "SPA")
+  }
+}
+
+Deployment_Node(phone, "Смартфон", "Android") {
+  Container(mobile, "Android-приложение", "Flutter")
+  ContainerDb(localdb, "Локальная БД", "Хранилище на устройстве")
+}
+
+Deployment_Node(appsrv, "Сервер приложений", "Сервер") {
+  Deployment_Node(websrv, "Веб-сервер", "Reverse proxy") {
+    Container(static, "Статика веб-клиента", "HTML, JS, CSS")
+  }
+  Deployment_Node(flask, "Flask-приложение", "Python") {
+    Container(api, "REST API", "Python, Flask")
+  }
+  Deployment_Node(bg, "Фоновый процесс", "Python") {
+    Container(worker, "DeadlineScheduler", "Python")
+  }
+}
+
+Deployment_Node(dbsrv, "Сервер БД", "Сервер") {
+  ContainerDb(db, "База данных", "PostgreSQL")
+}
+
+System_Ext(fcm, "Firebase Cloud Messaging")
+System_Ext(smtp, "Почтовый сервис (SMTP)")
+
+Rel(web, static, "Загружает", "HTTPS")
+Rel(web, api, "Вызывает", "JSON/HTTPS")
+Rel(mobile, api, "Вызывает", "JSON/HTTPS")
+Rel(mobile, localdb, "Кэш и очередь")
+Rel(api, db, "Читает и пишет", "SQL")
+Rel(worker, db, "Читает и пишет", "SQL")
+Rel(api, fcm, "Push", "HTTPS")
+Rel(worker, fcm, "Push", "HTTPS")
+Rel(api, smtp, "Письма", "SMTP")
+Rel(worker, smtp, "Дайджест", "SMTP")
+@enduml

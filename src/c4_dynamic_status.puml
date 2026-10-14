@@ -1,0 +1,26 @@
+@startuml c4_dynamic_status
+!include <C4/C4_Dynamic>
+LAYOUT_WITH_LEGEND()
+title Pinkmine. C4, динамическая диаграмма: смена статуса задачи
+
+Person(member, "Участник команды")
+Container(mobile, "Android-приложение", "Flutter")
+
+Container_Boundary(api, "REST API (Python, Flask)") {
+  Component(tasks, "tasks", "Flask Blueprint")
+  Component(perm, "PermissionService", "Python")
+  Component(bus, "EventBus", "Python")
+  Component(nsvc, "NotificationService", "Python")
+}
+
+ContainerDb(db, "База данных", "PostgreSQL")
+
+Rel(member, mobile, "Выбирает статус «На проверке»")
+Rel(mobile, tasks, "PATCH /api/tasks/{taskId}/status {status, version}", "JSON/HTTPS")
+Rel(tasks, perm, "Проверяет право task.change_status")
+Rel(tasks, db, "Блокирует задачу, сверяет версию, обновляет статус, пишет историю", "SQL")
+Rel(tasks, bus, "Публикует «Статус задачи изменён»")
+Rel(bus, nsvc, "Передаёт событие")
+Rel(nsvc, db, "Создаёт уведомление менеджеру", "SQL")
+Rel(tasks, mobile, "200 {status, version}", "JSON/HTTPS")
+@enduml

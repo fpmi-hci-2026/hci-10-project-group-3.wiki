@@ -1,0 +1,35 @@
+@startuml c4_container
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Pinkmine. C4, уровень 2: контейнеры
+
+Person(member, "Участник команды")
+Person(manager, "Менеджер проекта")
+Person(admin, "Администратор системы")
+
+System_Boundary(pm, "Pinkmine") {
+  Container(web, "Веб-клиент", "SPA в браузере", "Канбан-доска и список задач, команда, роли и права")
+  Container(mobile, "Android-приложение", "Flutter", "Мои задачи, смена статуса в два действия, push, офлайн-режим")
+  ContainerDb(localdb, "Локальная БД", "Хранилище на устройстве", "Кэш задач и очередь офлайн-изменений")
+  Container(api, "REST API", "Python, Flask", "Бизнес-логика: auth, projects, tasks, notifications")
+  Container(worker, "Фоновый процесс", "Python", "Ежедневная фиксация просрочек и отправка уведомлений")
+  ContainerDb(db, "База данных", "PostgreSQL", "Пользователи, проекты, задачи, история изменений, уведомления")
+}
+
+System_Ext(fcm, "Firebase Cloud Messaging", "Push-уведомления")
+System_Ext(smtp, "Почтовый сервис (SMTP)", "Письма")
+
+Rel(manager, web, "Использует", "HTTPS")
+Rel(admin, web, "Настраивает права", "HTTPS")
+Rel(member, mobile, "Использует")
+Rel(web, api, "Вызывает", "JSON/HTTPS")
+Rel(mobile, api, "Вызывает", "JSON/HTTPS")
+Rel(mobile, localdb, "Читает и пишет")
+Rel(api, db, "Читает и пишет", "SQL")
+Rel(worker, db, "Читает и пишет", "SQL")
+Rel(api, fcm, "Отправляет push", "HTTPS")
+Rel(api, smtp, "Отправляет письма", "SMTP")
+Rel(worker, fcm, "Отправляет push", "HTTPS")
+Rel(worker, smtp, "Отправляет дайджест", "SMTP")
+Rel(fcm, mobile, "Доставляет push")
+@enduml

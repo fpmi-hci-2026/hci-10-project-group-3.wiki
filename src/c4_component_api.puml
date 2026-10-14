@@ -1,0 +1,45 @@
+@startuml c4_component_api
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Pinkmine. C4, уровень 3: компоненты REST API
+
+Container(web, "Веб-клиент", "SPA в браузере")
+Container(mobile, "Android-приложение", "Flutter")
+
+Container_Boundary(api, "REST API (Python, Flask)") {
+  Component(auth, "auth", "Flask Blueprint", "Регистрация, вход, подтверждение email, сброс пароля")
+  Component(projects, "projects", "Flask Blueprint", "Проекты, команда, приглашения, архив")
+  Component(tasks, "tasks", "Flask Blueprint", "Задачи, статусы, исполнитель, сроки, комментарии, вложения")
+  Component(notifs, "notifications", "Flask Blueprint", "Лента уведомлений, отметка прочтения, токены устройств")
+  Component(perm, "PermissionService", "Python", "Проверка прав по ролям")
+  Component(bus, "EventBus", "Python", "Доменные события между контекстами")
+  Component(nsvc, "NotificationService", "Python", "Формирование уведомлений по событиям")
+  Component(gw, "Шлюзы FCM и SMTP", "Python", "PushGateway, MailGateway")
+  Component(repo, "Репозитории", "Python", "Доступ к данным")
+}
+
+ContainerDb(db, "База данных", "PostgreSQL")
+System_Ext(fcm, "Firebase Cloud Messaging")
+System_Ext(smtp, "Почтовый сервис (SMTP)")
+
+Rel(web, auth, "Вызывает", "JSON/HTTPS")
+Rel(web, projects, "Вызывает", "JSON/HTTPS")
+Rel(web, tasks, "Вызывает", "JSON/HTTPS")
+Rel(mobile, tasks, "Вызывает", "JSON/HTTPS")
+Rel(mobile, notifs, "Вызывает", "JSON/HTTPS")
+Rel(projects, perm, "Проверяет права")
+Rel(tasks, perm, "Проверяет права")
+Rel(auth, bus, "Публикует события")
+Rel(projects, bus, "Публикует события")
+Rel(tasks, bus, "Публикует события")
+Rel(bus, nsvc, "Передаёт события")
+Rel(nsvc, gw, "Отправляет уведомления")
+Rel(gw, fcm, "Push", "HTTPS")
+Rel(gw, smtp, "Письма", "SMTP")
+Rel(auth, repo, "Использует")
+Rel(projects, repo, "Использует")
+Rel(tasks, repo, "Использует")
+Rel(notifs, repo, "Использует")
+Rel(nsvc, repo, "Использует")
+Rel(repo, db, "Читает и пишет", "SQL")
+@enduml

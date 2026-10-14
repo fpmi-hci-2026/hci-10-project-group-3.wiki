@@ -1,0 +1,25 @@
+@startuml c4_context
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title Pinkmine. C4, уровень 1: контекст системы
+
+Person(guest, "Новый пользователь", "Регистрируется или принимает приглашение в проект")
+Person(member, "Участник команды", "Выполняет задачи, меняет статусы, комментирует; чаще работает с Android")
+Person(manager, "Менеджер проекта", "Создаёт проекты, ставит задачи, проверяет результат; чаще работает в вебе")
+Person(admin, "Администратор системы", "Настраивает глобальные права ролей")
+
+System(pinkmine, "Pinkmine", "Система управления проектами: проекты, команды, задачи, Канбан-доска, уведомления")
+
+System_Ext(fcm, "Firebase Cloud Messaging", "Доставка push-уведомлений на Android")
+System_Ext(smtp, "Почтовый сервис (SMTP)", "Доставка писем")
+
+Rel(guest, pinkmine, "Регистрируется, принимает приглашение", "HTTPS")
+Rel(member, pinkmine, "Работает с задачами", "HTTPS")
+Rel(manager, pinkmine, "Управляет проектами и задачами", "HTTPS")
+Rel(admin, pinkmine, "Настраивает права", "HTTPS")
+Rel(pinkmine, fcm, "Отправляет push-уведомления", "HTTPS")
+Rel(pinkmine, smtp, "Отправляет письма", "SMTP")
+Rel(fcm, member, "Доставляет push-уведомления")
+Rel(smtp, guest, "Доставляет приглашения")
+Rel(smtp, manager, "Доставляет дайджест просрочек")
+@enduml

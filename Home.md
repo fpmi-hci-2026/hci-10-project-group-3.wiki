@@ -15,6 +15,7 @@ Pinkmine — это кроссплатформенная система упра
 - [Функциональные требования](Functional-Requirements)
 - [Спецификация](Specifications)
 - [Пользовательские истории](User-Stories)
+- [Архитектура C4](C4-Model)
 - [Диаграмма файлов приложения](Application-File-Diagram)
 - [Дополнительная спецификация](Additional-Specification)
 - [Схема базы данных](Database-Schema)
