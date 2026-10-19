@@ -2,6 +2,133 @@
 
 Физическая модель данных Pinkmine для PostgreSQL построена по доменной модели (см. [Спецификация](Specifications), §8), агрегатам и противоречиям H1–H5 из [Event Storming](Event-Storming) и пользовательским историям. Все таблицы находятся в схеме `pinkmine`. Статусы и типы задач вынесены в справочники, связь задач и тегов «многие ко многим» реализована таблицей `task_tags`. Поле `tasks.version` служит для оптимистической блокировки при офлайн-синхронизации (H3). Структура БД на SQL приведена в разделе 3.
 
+## Логическая схема
+
+Логическая схема описывает сущности и поля с их смыслом. Типы соответствуют физической модели из раздела 1 и SQL из раздела 3.
+
+| Сущность | Таблица БД | Поле | Смысл поля | Тип данных |
+|---|---|---|---|---|
+| Роль | roles | id | уникальный идентификатор | SMALLINT |
+| | | code | код (уникальный) | TEXT |
+| | | name | название | TEXT |
+| Право | permissions | id | уникальный идентификатор | SMALLINT |
+| | | code | код (уникальный) | TEXT |
+| | | description | описание | TEXT |
+| Право роли | role_permissions | role_id | роль | SMALLINT |
+| | | permission_id | право | SMALLINT |
+| Статус задачи | task_statuses | id | уникальный идентификатор | SMALLINT |
+| | | code | код (уникальный) | TEXT |
+| | | name | название | TEXT |
+| | | sort_order | порядок колонки на доске | SMALLINT |
+| | | is_completed | завершённый статус (Готова, Закрыта) | BOOLEAN |
+| Тип задачи | task_types | id | уникальный идентификатор | SMALLINT |
+| | | code | код (уникальный) | TEXT |
+| | | name | название | TEXT |
+| Пользователь | users | id | уникальный идентификатор | BIGINT |
+| | | login | логин (уникален без учёта регистра) | TEXT |
+| | | email | электронная почта (уникальна без учёта регистра) | TEXT |
+| | | password_hash | хеш пароля | TEXT |
+| | | first_name | имя | TEXT |
+| | | last_name | фамилия | TEXT |
+| | | role_id | роль | SMALLINT |
+| | | email_confirmed_at | время подтверждения email | TIMESTAMPTZ |
+| | | created_at | время создания | TIMESTAMPTZ |
+| | | updated_at | время изменения | TIMESTAMPTZ |
+| Токен пользователя | user_tokens | id | уникальный идентификатор | BIGINT |
+| | | user_id | пользователь | BIGINT |
+| | | purpose | назначение: подтверждение email или сброс пароля | TEXT |
+| | | token_hash | хеш токена | TEXT |
+| | | created_at | время создания | TIMESTAMPTZ |
+| | | expires_at | срок действия | TIMESTAMPTZ |
+| | | used_at | время использования | TIMESTAMPTZ |
+| Токен устройства | device_tokens | id | уникальный идентификатор | BIGINT |
+| | | user_id | пользователь | BIGINT |
+| | | platform | платформа устройства | TEXT |
+| | | token | токен FCM | TEXT |
+| | | created_at | время создания | TIMESTAMPTZ |
+| | | last_seen_at | время последней активности | TIMESTAMPTZ |
+| Рабочее пространство | workspaces | id | уникальный идентификатор | BIGINT |
+| | | name | название | TEXT |
+| | | owner_id | владелец | BIGINT |
+| | | created_at | время создания | TIMESTAMPTZ |
+| Проект | projects | id | уникальный идентификатор | BIGINT |
+| | | workspace_id | рабочее пространство | BIGINT |
+| | | name | название | TEXT |
+| | | description | описание | TEXT |
+| | | created_by | автор проекта | BIGINT |
+| | | created_at | время создания | TIMESTAMPTZ |
+| | | archived_at | время архивации (NULL — проект активен) | TIMESTAMPTZ |
+| Участник проекта | project_members | project_id | проект | BIGINT |
+| | | user_id | пользователь | BIGINT |
+| | | role_id | роль | SMALLINT |
+| | | joined_at | время вступления в проект | TIMESTAMPTZ |
+| Приглашение | invitations | id | уникальный идентификатор | BIGINT |
+| | | project_id | проект | BIGINT |
+| | | email | электронная почта | TEXT |
+| | | role_id | роль | SMALLINT |
+| | | token_hash | хеш токена | TEXT |
+| | | invited_by | кто пригласил | BIGINT |
+| | | created_at | время создания | TIMESTAMPTZ |
+| | | expires_at | срок действия | TIMESTAMPTZ |
+| | | accepted_at | время принятия | TIMESTAMPTZ |
+| | | accepted_by | кто принял | BIGINT |
+| | | revoked_at | время отзыва | TIMESTAMPTZ |
+| Задача | tasks | id | уникальный идентификатор | BIGINT |
+| | | project_id | проект | BIGINT |
+| | | title | название задачи | TEXT |
+| | | description | описание | TEXT |
+| | | status_id | статус | SMALLINT |
+| | | type_id | тип | SMALLINT |
+| | | author_id | автор | BIGINT |
+| | | assignee_user_id | исполнитель (участник того же проекта) | BIGINT |
+| | | due_date | срок выполнения | DATE |
+| | | overdue_notified_at | время напоминания о просрочке | TIMESTAMPTZ |
+| | | version | версия для оптимистической блокировки | INTEGER |
+| | | created_at | время создания | TIMESTAMPTZ |
+| | | updated_at | время изменения | TIMESTAMPTZ |
+| Тег | tags | id | уникальный идентификатор | BIGINT |
+| | | project_id | проект | BIGINT |
+| | | name | название | TEXT |
+| | | color | цвет в формате #RRGGBB | TEXT |
+| Тег задачи | task_tags | project_id | проект | BIGINT |
+| | | task_id | задача | BIGINT |
+| | | tag_id | тег | BIGINT |
+| Комментарий | comments | id | уникальный идентификатор | BIGINT |
+| | | task_id | задача | BIGINT |
+| | | author_id | автор | BIGINT |
+| | | body | текст | TEXT |
+| | | created_at | время создания | TIMESTAMPTZ |
+| | | edited_at | время правки | TIMESTAMPTZ |
+| Вложение | attachments | id | уникальный идентификатор | BIGINT |
+| | | task_id | задача | BIGINT |
+| | | author_id | автор | BIGINT |
+| | | file_name | имя файла | TEXT |
+| | | content_type | MIME-тип | TEXT |
+| | | size_bytes | размер в байтах | BIGINT |
+| | | storage_key | ключ файла во внешнем хранилище | TEXT |
+| | | created_at | время создания | TIMESTAMPTZ |
+| Запись истории | task_history | id | уникальный идентификатор | BIGINT |
+| | | task_id | задача | BIGINT |
+| | | task_version | версия задачи после изменения | INTEGER |
+| | | author_id | автор | BIGINT |
+| | | field | изменённое поле | TEXT |
+| | | old_value | прежнее значение | TEXT |
+| | | new_value | новое значение | TEXT |
+| | | reason_comment_id | комментарий с причиной возврата | BIGINT |
+| | | created_at | время создания | TIMESTAMPTZ |
+| Уведомление | notifications | id | уникальный идентификатор | BIGINT |
+| | | recipient_id | получатель | BIGINT |
+| | | task_id | задача | BIGINT |
+| | | event_type | тип события | TEXT |
+| | | channel | канал: push, email, in_app | TEXT |
+| | | body | текст | TEXT |
+| | | delivery_status | статус доставки: pending, sent, failed | TEXT |
+| | | attempts | число попыток отправки | SMALLINT |
+| | | last_error | последняя ошибка доставки | TEXT |
+| | | created_at | время создания | TIMESTAMPTZ |
+| | | sent_at | время отправки | TIMESTAMPTZ |
+| | | read_at | время прочтения | TIMESTAMPTZ |
+
 ## 1. ER-диаграмма
 
 ![ER-диаграмма](images/erd_pinkmine.png)
@@ -751,4 +878,37 @@ COMMENT ON COLUMN pinkmine.tasks.version IS 'Версия для оптимис�
 COMMENT ON COLUMN pinkmine.tasks.overdue_notified_at IS 'Когда отправлено напоминание о просрочке; сбрасывается при переносе срока';
 COMMENT ON COLUMN pinkmine.task_history.task_version IS 'Версия задачи после изменения; защищает от дублей при повторной синхронизации';
 COMMENT ON COLUMN pinkmine.invitations.token_hash IS 'Хеш токена ссылки; сам токен в БД не хранится';
+```
+
+## 4. Справочные данные и файл SQL
+
+Справочники ролей, прав, статусов и типов заполняются скриптом ниже. Полный файл [pinkmine_schema.sql](ССЫЛКА_НА_ФАЙЛ_В_РЕПОЗИТОРИИ) состоит из раздела 3 и этого скрипта.
+
+```sql
+INSERT INTO pinkmine.roles (code, name) VALUES
+    ('admin', 'Администратор системы'), ('manager', 'Менеджер проекта'), ('member', 'Участник команды');
+
+INSERT INTO pinkmine.permissions (code, description) VALUES
+    ('project.create', 'Создавать проекты'), ('project.archive', 'Архивировать проект'),
+    ('project.delete', 'Физически удалять проект'), ('member.add', 'Добавлять и приглашать участников'),
+    ('member.remove', 'Исключать участников'), ('task.create', 'Создавать задачи'),
+    ('task.assign', 'Назначать исполнителя и менять тип'), ('task.set_due_date', 'Устанавливать и переносить срок'),
+    ('task.change_status', 'Менять статус задачи'), ('task.review', 'Принимать и возвращать на доработку'),
+    ('task.close', 'Закрывать задачу'), ('comment.create', 'Комментировать и прикреплять файлы'),
+    ('role.manage', 'Настраивать права ролей');
+
+INSERT INTO pinkmine.role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM pinkmine.roles r JOIN pinkmine.permissions p ON
+       (r.code = 'member'  AND p.code IN ('task.create', 'task.change_status', 'comment.create'))
+    OR (r.code = 'manager' AND p.code IN ('task.create', 'task.change_status', 'comment.create', 'project.create',
+                                          'project.archive', 'member.add', 'member.remove', 'task.assign',
+                                          'task.set_due_date', 'task.review', 'task.close'))
+    OR (r.code = 'admin');
+
+INSERT INTO pinkmine.task_statuses (code, name, sort_order, is_completed) VALUES
+    ('new', 'Новая', 1, false), ('in_progress', 'В работе', 2, false), ('review', 'На проверке', 3, false),
+    ('postponed', 'Отложена', 4, false), ('done', 'Готова', 5, true), ('closed', 'Закрыта', 6, true);
+
+INSERT INTO pinkmine.task_types (code, name) VALUES
+    ('task', 'Задача'), ('bug', 'Ошибка'), ('improvement', 'Улучшение'), ('idea', 'Идея'), ('meeting', 'Встреча');
 ```
