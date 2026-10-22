@@ -80,3 +80,111 @@ REST API Pinkmine реализован на Flask. Маршруты постро
 | Участник команды | UC-N3 Зарегистрировать токен устройства | /api/devices/{deviceId} | DELETE | да |
 
 Метод `PATCH /api/tasks/{taskId}/status` подробно описан в отчёте по ЛР3 (раздел 3.2).
+
+## 3. Спецификация OpenAPI и тестирование (ЛР4, задание 4)
+
+| Материал | Ссылка |
+|---|---|
+| Спецификация OpenAPI 3.0.3 | [api/openapi.yaml](https://github.com/fpmi-hci-2026/hci-10-backend-api-group-9/blob/main/api/openapi.yaml) |
+| Документация Swagger UI | [docs/api](https://github.com/fpmi-hci-2026/hci-10-project-group-3/tree/main/docs/api) основного репозитория: в папке `docs` выполнить `python -m http.server 8000` и открыть http://localhost:8000/api/ |
+| Mock-сервер и тесты | [api/README.md](https://github.com/fpmi-hci-2026/hci-10-backend-api-group-9/blob/main/api/README.md) |
+| Коллекция Bruno | [api/bruno](https://github.com/fpmi-hci-2026/hci-10-backend-api-group-9/tree/main/api/bruno) |
+| Результаты прогона | [api/tests/results/api_test_results.md](https://github.com/fpmi-hci-2026/hci-10-backend-api-group-9/blob/main/api/tests/results/api_test_results.md) |
+
+### Состав
+
+- 39 маршрутов, 49 операций (все пары «маршрут, метод» из таблицы UC → конечные точки), 56 схем, 11 тегов.
+- Для каждого POST, PUT и PATCH задана схема тела с `additionalProperties: false`.
+- Для каждого кода ответа есть пример, всего 356 примеров проверены по схемам.
+
+### Соглашения
+
+- JSON в camelCase, коды статусов и типов в нижнем регистре: `in_progress`, `bug`.
+- `Authorization: Bearer <JWT>` для всех методов, кроме регистрации, входа, подтверждения email, сброса пароля и просмотра приглашения.
+- Ошибка всегда в формате:
+
+```json
+{
+  "errorCode": "TASK_VERSION_CONFLICT",
+  "message": "Задача изменена другим пользователем",
+  "details": [{"field": "version", "reason": "STALE_VERSION"}],
+  "traceId": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
+}
+```
+
+- Чужие проекты и задачи отвечают 404.
+- Изменения задачи передают `version`; при конфликте 409 и актуальная задача в поле `current` (H3).
+- Архивный проект только для чтения: 409 `PROJECT_ARCHIVED`.
+
+### Коды ответов
+
+| Код | Когда | Примеры errorCode |
+|---|---|---|
+| 200, 201, 202, 204 | успех | |
+| 400 | формат, схема, лишнее поле | `VALIDATION_ERROR` |
+| 401 | нет или неверный токен | `UNAUTHORIZED`, `INVALID_CREDENTIALS` |
+| 403 | нет права роли | `TASK_CLOSE_FORBIDDEN`, `ROLE_MANAGE_FORBIDDEN` |
+| 404 | не найдено или чужой проект | `TASK_NOT_FOUND`, `PROJECT_NOT_FOUND` |
+| 409 | конфликт состояния | `TASK_VERSION_CONFLICT`, `PROJECT_ARCHIVED`, `MEMBER_ALREADY_EXISTS` |
+| 410 | приглашение недействительно | `INVITE_EXPIRED` |
+| 413, 415 | файл больше 20 МБ, неверный Content-Type | `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` |
+| 422 | нарушено бизнес-правило | `ASSIGNEE_NOT_MEMBER`, `DUE_DATE_IN_PAST`, `REASON_COMMENT_REQUIRED` |
+| 500 | внутренняя ошибка | `INTERNAL_ERROR` |
+
+### Основные запросы
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{"login": "jessica", "password": "Secret-2026"}
+```
+
+```http
+POST /api/projects/7/tasks
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{"title": "Экран «Мои задачи»", "type": "task", "assigneeId": 12, "dueDate": "2026-10-25", "tagIds": [3]}
+```
+
+```http
+GET /api/projects/7/tasks?status=in_progress&status=review&overdue=true&sort=dueDate
+Authorization: Bearer <token>
+```
+
+```http
+PATCH /api/tasks/42/status
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{"status": "in_progress", "version": 5, "reasonCommentId": 118}
+```
+
+```http
+PATCH /api/tasks/42/deadline
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{"dueDate": "2026-11-01", "version": 6}
+```
+
+### Mock-сервер и тесты
+
+```bash
+cd api
+pip install flask pyyaml jsonschema
+python mock/validate_spec.py
+python mock/mock_server.py --port 4010
+python tests/run_api_tests.py
+```
+
+Mock-сервер строится из `openapi.yaml`: проверяет Content-Type, JSON, Bearer-токен, параметры и тело по схеме, отдаёт примеры ответов. Нужный ответ выбирается заголовком `Prefer: code=409, example=versionConflict`.
+
+Результат: 93 теста (51 позитивный, 42 негативных), 93 пройдено, все 49 операций вызваны с успешным ответом, все ответы соответствуют схемам.
+
+SwaggerHub: Import and Document API → `openapi.yaml` → включить Auto Mock API. Bruno: Open Collection → `api/bruno`, окружение `Mock`.
+
+## 4. MCP-сервер
+
+Доступ AI-ассистента к API и данным Pinkmine по протоколу MCP описан на странице [MCP-сервер](MCP-Server).
