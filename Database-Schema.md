@@ -882,7 +882,7 @@ COMMENT ON COLUMN pinkmine.invitations.token_hash IS 'Хеш токена ссы
 
 ## 4. Справочные данные и файл SQL
 
-Справочники ролей, прав, статусов и типов заполняются скриптом ниже. Полный файл [pinkmine_schema.sql](ССЫЛКА_НА_ФАЙЛ_В_РЕПОЗИТОРИИ) состоит из раздела 3 и этого скрипта.
+Справочники ролей, прав, статусов и типов заполняются скриптом ниже. Полный файл [pinkmine_schema.sql](https://github.com/fpmi-hci-2026/hci-10-project-group-3/blob/main/%20docs/pinkmine_schema.sql) состоит из раздела 3 и этого скрипта.
 
 ```sql
 INSERT INTO pinkmine.roles (code, name) VALUES
