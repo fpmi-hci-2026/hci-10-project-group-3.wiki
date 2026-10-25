@@ -21,11 +21,11 @@ node "Компьютер разработчика (Docker Engine)" as host {
 
 cloud "GitHub" as gh {
   rectangle "Репозитории\nproject-group-3, backend-api,\nfrontend, mobile\n(ветки development, production)" as repos
-  rectangle "GitHub Actions\nтесты → SonarCloud → Swagger → docker build" as actions
+  rectangle "GitHub Actions\nтесты → SonarQube → Swagger → docker build" as actions
   rectangle "GitHub Projects" as projects
 }
 
-cloud "SonarCloud" as sc
+node "SonarQube\n(контейнер в GitHub Actions)" as sc
 cloud "Render (free)" as render {
   node "pinkmine-api\nDocker-контейнер" as rapi
   database "pinkmine-db\nPostgreSQL" as rdb

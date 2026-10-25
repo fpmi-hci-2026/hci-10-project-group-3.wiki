@@ -20,7 +20,7 @@ if (тесты прошли?) then (нет)
 endif
 fork
   partition "sonar" {
-    :SonarCloud: анализ кода и покрытия;
+    :SonarQube в контейнере: анализ кода и покрытия;
     :ожидание quality gate;
   }
 fork again

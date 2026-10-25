@@ -28,7 +28,7 @@ package "hci-10-frontend-group-9" as wb {
 }
 
 cloud "Render" as rnd
-cloud "SonarCloud" as sc
+node "SonarQube\n(контейнер в GitHub Actions)" as sc
 
 compose --> bedf : build backend
 compose --> wbdf : build web

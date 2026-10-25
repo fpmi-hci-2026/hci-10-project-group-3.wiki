@@ -38,7 +38,7 @@ hci-10-backend-api-group-9/        сервер: REST API и MCP-сервер (P
 ├── mcp-server/                    MCP-сервер (задание 5), 25 автотестов
 ├── Dockerfile                     образ python:3.12-slim + gunicorn
 ├── render.yaml                    Blueprint Render: сервис API и PostgreSQL
-├── sonar-project.properties       настройки анализа SonarQube/SonarCloud
+├── sonar-project.properties       настройки анализа SonarQube
 └── .github/workflows/ci.yml       test → sonar, openapi → build → deploy
 
 hci-10-frontend-group-9/           веб-клиент
@@ -67,7 +67,7 @@ hci-10-mobile-group-9/             Android-приложение (Flutter)
   - берёт схему БД из основного репозитория;
   - проверяет спецификацию;
   - прогоняет 93 контрактных теста на mock-сервере и тесты MCP-сервера;
-  - передаёт `sonar-project.properties` в SonarCloud;
+  - запускает SonarQube в контейнере и анализирует код по `sonar-project.properties`;
   - собирает образ по `Dockerfile`;
   - запускает деплой на Render через deploy hook.
 - **Render.** `render.yaml` описывает сервис на Render, который собирается из того же `Dockerfile`.
@@ -77,7 +77,7 @@ hci-10-mobile-group-9/             Android-приложение (Flutter)
 
 ![Инфраструктура на основе Docker](images/infra_docker.png)
 
-Локально стек запускается тремя контейнерами в одной сети Docker Compose: `web` (nginx), `backend` (gunicorn + Flask) и `db` (PostgreSQL 16 с томом `pgdata`). В облаке API и база данных развёрнуты на Render. Деплой запускает GitHub Actions после тестов и проверки качества кода в SonarCloud.
+Локально стек запускается тремя контейнерами в одной сети Docker Compose: `web` (nginx), `backend` (gunicorn + Flask) и `db` (PostgreSQL 16 с томом `pgdata`). В облаке API и база данных развёрнуты на Render. Деплой запускает GitHub Actions после тестов и проверки качества кода в SonarQube.
 
 ## 4. Конвейер CI/CD
 
@@ -122,7 +122,7 @@ package "hci-10-frontend-group-9" as wb {
 }
 
 cloud "Render" as rnd
-cloud "SonarCloud" as sc
+node "SonarQube\n(контейнер в GitHub Actions)" as sc
 
 compose --> bedf : build backend
 compose --> wbdf : build web
@@ -171,11 +171,11 @@ node "Компьютер разработчика (Docker Engine)" as host {
 
 cloud "GitHub" as gh {
   rectangle "Репозитории\nproject-group-3, backend-api,\nfrontend, mobile\n(ветки development, production)" as repos
-  rectangle "GitHub Actions\nтесты → SonarCloud → Swagger → docker build" as actions
+  rectangle "GitHub Actions\nтесты → SonarQube → Swagger → docker build" as actions
   rectangle "GitHub Projects" as projects
 }
 
-cloud "SonarCloud" as sc
+node "SonarQube\n(контейнер в GitHub Actions)" as sc
 cloud "Render (free)" as render {
   node "pinkmine-api\nDocker-контейнер" as rapi
   database "pinkmine-db\nPostgreSQL" as rdb
@@ -221,7 +221,7 @@ if (тесты прошли?) then (нет)
 endif
 fork
   partition "sonar" {
-    :SonarCloud: анализ кода и покрытия;
+    :SonarQube в контейнере: анализ кода и покрытия;
     :ожидание quality gate;
   }
 fork again
@@ -270,7 +270,7 @@ start
 |GitHub Projects|
 :перенос в To check;
 |CI и ревьюер|
-:CI: тесты, SonarCloud, docker build;
+:CI: тесты, SonarQube, docker build;
 :ревью другим участником;
 if (замечания?) then (да)
   |Разработчик|

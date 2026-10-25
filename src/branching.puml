@@ -14,7 +14,7 @@ start
 |GitHub Projects|
 :перенос в To check;
 |CI и ревьюер|
-:CI: тесты, SonarCloud, docker build;
+:CI: тесты, SonarQube, docker build;
 :ревью другим участником;
 if (замечания?) then (да)
   |Разработчик|
