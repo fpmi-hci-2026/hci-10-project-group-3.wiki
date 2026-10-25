@@ -27,6 +27,6 @@ endif
 |Тимлид|
 :PR development → production;
 :merge после зелёного CI;
-:автоматический деплой на Render;
+:автоматический деплой на сервер;
 stop
 @enduml

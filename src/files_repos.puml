@@ -19,7 +19,7 @@ package "hci-10-backend-api-group-9" as be {
   file "api/mock, api/tests" as mock
   file "mcp-server/" as mcp
   file "sonar-project.properties" as besonar
-  file "render.yaml" as render
+  file "deploy/docker-compose.yml" as render
 }
 
 package "hci-10-frontend-group-9" as wb {
@@ -27,7 +27,7 @@ package "hci-10-frontend-group-9" as wb {
   file "nginx/default.conf.template" as nginx
 }
 
-cloud "Render" as rnd
+node "Сервер (VPS, Docker)" as rnd
 node "SonarQube\n(контейнер в GitHub Actions)" as sc
 
 compose --> bedf : build backend
@@ -44,7 +44,6 @@ beci --> besonar : задача sonar
 beci --> bedf : задача build
 besonar --> sc
 sonarlocal ..> besonar : scan.sh
-beci --> rnd : deploy hook
-render --> rnd : Blueprint
-render --> bedf : dockerfilePath
+beci --> rnd : образ по SSH
+render --> rnd : запуск API и БД
 @enduml

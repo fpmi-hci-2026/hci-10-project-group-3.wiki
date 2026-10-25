@@ -37,9 +37,9 @@ hci-10-backend-api-group-9/        сервер: REST API и MCP-сервер (P
 │   └── bruno/                     коллекция Bruno
 ├── mcp-server/                    MCP-сервер (задание 5), 25 автотестов
 ├── Dockerfile                     образ python:3.12-slim + gunicorn
-├── render.yaml                    Blueprint Render: сервис API и PostgreSQL
+├── deploy/docker-compose.yml      production-окружение на сервере: API и PostgreSQL
 ├── sonar-project.properties       настройки анализа SonarQube
-└── .github/workflows/ci.yml       test → sonar, openapi → build → deploy
+└── .github/workflows/ci.yml       test → sonar, openapi → build → deploy (сервер)
 
 hci-10-frontend-group-9/           веб-клиент
 ├── src/                           index.html, app.js, greeting.js
@@ -69,15 +69,15 @@ hci-10-mobile-group-9/             Android-приложение (Flutter)
   - прогоняет 93 контрактных теста на mock-сервере и тесты MCP-сервера;
   - запускает SonarQube в контейнере и анализирует код по `sonar-project.properties`;
   - собирает образ по `Dockerfile`;
-  - запускает деплой на Render через deploy hook.
-- **Render.** `render.yaml` описывает сервис на Render, который собирается из того же `Dockerfile`.
+  - передаёт Docker-образ на сервер по SSH и запускает его через `deploy/docker-compose.yml`.
+- **Сервер.** `deploy/docker-compose.yml` описывает production-окружение на сервере: API из того же `Dockerfile` и PostgreSQL со схемой из `docs/pinkmine_schema.sql`.
 - **Локальный SonarQube.** Скрипт `scan.sh` анализирует репозиторий с теми же `sonar-project.properties`.
 
 ## 3. Инфраструктура
 
 ![Инфраструктура на основе Docker](images/infra_docker.png)
 
-Локально стек запускается тремя контейнерами в одной сети Docker Compose: `web` (nginx), `backend` (gunicorn + Flask) и `db` (PostgreSQL 16 с томом `pgdata`). В облаке API и база данных развёрнуты на Render. Деплой запускает GitHub Actions после тестов и проверки качества кода в SonarQube.
+Локально стек запускается тремя контейнерами в одной сети Docker Compose: `web` (nginx), `backend` (gunicorn + Flask) и `db` (PostgreSQL 16 с томом `pgdata`). На сервере (VPS с Docker, http://31.129.97.200) API и PostgreSQL работают в Docker Compose. Деплой запускает GitHub Actions после тестов и проверки качества кода в SonarQube: образ передаётся на сервер по SSH.
 
 ## 4. Конвейер CI/CD
 
@@ -113,7 +113,7 @@ package "hci-10-backend-api-group-9" as be {
   file "api/mock, api/tests" as mock
   file "mcp-server/" as mcp
   file "sonar-project.properties" as besonar
-  file "render.yaml" as render
+  file "deploy/docker-compose.yml" as render
 }
 
 package "hci-10-frontend-group-9" as wb {
@@ -121,7 +121,7 @@ package "hci-10-frontend-group-9" as wb {
   file "nginx/default.conf.template" as nginx
 }
 
-cloud "Render" as rnd
+node "Сервер (VPS, Docker)" as rnd
 node "SonarQube\n(контейнер в GitHub Actions)" as sc
 
 compose --> bedf : build backend
@@ -138,9 +138,8 @@ beci --> besonar : задача sonar
 beci --> bedf : задача build
 besonar --> sc
 sonarlocal ..> besonar : scan.sh
-beci --> rnd : deploy hook
-render --> rnd : Blueprint
-render --> bedf : dockerfilePath
+beci --> rnd : образ по SSH
+render --> rnd : запуск API и БД
 @enduml
 ```
 </details>
@@ -176,9 +175,11 @@ cloud "GitHub" as gh {
 }
 
 node "SonarQube\n(контейнер в GitHub Actions)" as sc
-cloud "Render (free)" as render {
-  node "pinkmine-api\nDocker-контейнер" as rapi
-  database "pinkmine-db\nPostgreSQL" as rdb
+node "Сервер (VPS, Docker)\n31.129.97.200" as render {
+  frame "docker compose: /opt/pinkmine" as prod {
+    node "api\npinkmine-api\n:80 → 8000" as rapi
+    database "db\npostgres:16-alpine" as rdb
+  }
 }
 
 dev --> web : http://localhost:8080
@@ -189,8 +190,8 @@ db -- vol
 dev --> repos : git push / PR
 repos --> actions : push, pull_request
 actions --> sc : анализ, quality gate
-actions --> render : deploy hook\n(ветка production)
-user --> rapi : HTTPS /api
+actions --> render : образ по SSH\n(ветка production)
+user --> rapi : HTTP /api
 rapi --> rdb : SQL
 @enduml
 ```
@@ -241,8 +242,9 @@ partition "build" {
 }
 if (push в production?) then (да)
   partition "deploy" {
-    :POST на deploy hook Render;
-    :Render собирает образ из Dockerfile\nи проверяет /api/health;
+    :docker build, передача образа\nна сервер по SSH;
+    :docker compose up на сервере;
+    :проверка /api/health;
   }
 else (нет)
 endif
@@ -283,7 +285,7 @@ endif
 |Тимлид|
 :PR development → production;
 :merge после зелёного CI;
-:автоматический деплой на Render;
+:автоматический деплой на сервер;
 stop
 @enduml
 ```

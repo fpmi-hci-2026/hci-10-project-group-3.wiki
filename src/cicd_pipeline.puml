@@ -40,8 +40,9 @@ partition "build" {
 }
 if (push в production?) then (да)
   partition "deploy" {
-    :POST на deploy hook Render;
-    :Render собирает образ из Dockerfile\nи проверяет /api/health;
+    :docker build, передача образа\nна сервер по SSH;
+    :docker compose up на сервере;
+    :проверка /api/health;
   }
 else (нет)
 endif

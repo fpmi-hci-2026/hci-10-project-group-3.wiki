@@ -26,9 +26,11 @@ cloud "GitHub" as gh {
 }
 
 node "SonarQube\n(контейнер в GitHub Actions)" as sc
-cloud "Render (free)" as render {
-  node "pinkmine-api\nDocker-контейнер" as rapi
-  database "pinkmine-db\nPostgreSQL" as rdb
+node "Сервер (VPS, Docker)\n31.129.97.200" as render {
+  frame "docker compose: /opt/pinkmine" as prod {
+    node "api\npinkmine-api\n:80 → 8000" as rapi
+    database "db\npostgres:16-alpine" as rdb
+  }
 }
 
 dev --> web : http://localhost:8080
@@ -39,7 +41,7 @@ db -- vol
 dev --> repos : git push / PR
 repos --> actions : push, pull_request
 actions --> sc : анализ, quality gate
-actions --> render : deploy hook\n(ветка production)
-user --> rapi : HTTPS /api
+actions --> render : образ по SSH\n(ветка production)
+user --> rapi : HTTP /api
 rapi --> rdb : SQL
 @enduml
