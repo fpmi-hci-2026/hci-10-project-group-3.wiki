@@ -1,0 +1,50 @@
+@startuml files_repos
+!pragma layout smetana
+title Pinkmine. Связи ключевых файлов репозиториев
+skinparam defaultFontName Arial
+skinparam shadowing false
+left to right direction
+
+package "hci-10-project-group-3" as main {
+  file "docker-compose.yml" as compose
+  file "docs/pinkmine_schema.sql" as schema
+  file "infra/sonarqube/\ndocker-compose.yml" as sonarlocal
+}
+
+package "hci-10-backend-api-group-9" as be {
+  file ".github/workflows/ci.yml" as beci
+  file "Dockerfile" as bedf
+  file "app/" as app
+  file "api/openapi.yaml" as spec
+  file "api/mock, api/tests" as mock
+  file "mcp-server/" as mcp
+  file "sonar-project.properties" as besonar
+  file "render.yaml" as render
+}
+
+package "hci-10-frontend-group-9" as wb {
+  file "Dockerfile" as wbdf
+  file "nginx/default.conf.template" as nginx
+}
+
+cloud "Render" as rnd
+cloud "SonarCloud" as sc
+
+compose --> bedf : build backend
+compose --> wbdf : build web
+compose --> schema : init PostgreSQL
+wbdf --> nginx : шаблон конфигурации
+nginx ..> app : proxy /api
+bedf --> app : COPY
+mock --> spec : по спецификации
+beci --> schema : psql в задаче test
+beci --> mock : проверка спецификации,\n93 контрактных теста
+beci --> mcp : тесты MCP
+beci --> besonar : задача sonar
+beci --> bedf : задача build
+besonar --> sc
+sonarlocal ..> besonar : scan.sh
+beci --> rnd : deploy hook
+render --> rnd : Blueprint
+render --> bedf : dockerfilePath
+@enduml

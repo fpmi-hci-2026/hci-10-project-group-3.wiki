@@ -1,0 +1,45 @@
+@startuml infra_docker
+!pragma layout smetana
+title Pinkmine. Инфраструктура на основе Docker
+skinparam defaultFontName Arial
+skinparam shadowing false
+
+actor "Разработчик" as dev
+actor "Пользователь" as user
+
+node "Компьютер разработчика (Docker Engine)" as host {
+  frame "docker compose: pinkmine" as compose {
+    node "web\nnginx:1.27-alpine\n:8080 → 80" as web
+    node "backend\npython:3.12-slim + gunicorn\n:8000" as api
+    database "db\npostgres:16-alpine\n:5432" as db
+    storage "volume pgdata" as vol
+  }
+  frame "docker compose: pinkmine-sonar" as sonarc {
+    node "sonarqube:10.6-community\n:9000" as sq
+  }
+}
+
+cloud "GitHub" as gh {
+  rectangle "Репозитории\nproject-group-3, backend-api,\nfrontend, mobile\n(ветки development, production)" as repos
+  rectangle "GitHub Actions\nтесты → SonarCloud → Swagger → docker build" as actions
+  rectangle "GitHub Projects" as projects
+}
+
+cloud "SonarCloud" as sc
+cloud "Render (free)" as render {
+  node "pinkmine-api\nDocker-контейнер" as rapi
+  database "pinkmine-db\nPostgreSQL" as rdb
+}
+
+dev --> web : http://localhost:8080
+dev --> sq : анализ кода
+web --> api : /api/* (proxy_pass)
+api --> db : SQL
+db -- vol
+dev --> repos : git push / PR
+repos --> actions : push, pull_request
+actions --> sc : анализ, quality gate
+actions --> render : deploy hook\n(ветка production)
+user --> rapi : HTTPS /api
+rapi --> rdb : SQL
+@enduml

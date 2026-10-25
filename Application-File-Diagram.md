@@ -1,5 +1,290 @@
 # Диаграмма файлов приложения
 
-Здесь будут размещены:
-- диаграмма файлов приложения;
-- пояснение к структуре файлов и каталогов.
+Pinkmine разделён на четыре репозитория:
+- [hci-10-project-group-3](https://github.com/fpmi-hci-2026/hci-10-project-group-3) (основной): документация, схема БД, спецификация API, запуск всего стека через Docker Compose;
+- [hci-10-backend-api-group-9](https://github.com/fpmi-hci-2026/hci-10-backend-api-group-9): REST API на Flask, спецификация OpenAPI с mock-сервером и тестами, MCP-сервер;
+- [hci-10-frontend-group-9](https://github.com/fpmi-hci-2026/hci-10-frontend-group-9): веб-клиент;
+- [hci-10-mobile-group-9](https://github.com/fpmi-hci-2026/hci-10-mobile-group-9): Android-приложение на Flutter.
+
+В репозиториях backend, frontend и mobile есть ветки `production` (релиз) и `development` (тестовая версия). Правила работы с ветками описаны в `CONTRIBUTING.md` основного репозитория.
+
+## 1. Структура файлов
+
+```text
+hci-10-project-group-3/            основной: документация и запуск всего стека
+├── README.md                      описание, установка, подмодули, использование, авторы
+├── CONTRIBUTING.md                правила работы с ветками и задачами
+├── docker-compose.yml             локальное окружение: db + backend + web
+├── .env.example                   пути к репозиториям, параметры PostgreSQL
+├── docs/
+│   ├── pinkmine_schema.sql        схема БД PostgreSQL (задание 2)
+│   ├── api/openapi.yaml           спецификация API (задание 4)
+│   ├── api/index.html             Swagger UI
+│   └── reports/                   отчёты по лабораторным работам
+└── infra/sonarqube/
+    ├── docker-compose.yml         локальный SonarQube
+    └── scan.sh                    запуск sonar-scanner-cli для репозитория
+
+hci-10-backend-api-group-9/        сервер: REST API и MCP-сервер (Python, Flask)
+├── app/
+│   ├── __init__.py                фабрика приложения, настройки OpenAPI и Swagger UI
+│   └── api/health.py              маршруты /api/health и /api/hello
+├── tests/                         модульные тесты Flask-приложения (pytest)
+├── api/
+│   ├── openapi.yaml               спецификация: 49 операций (задание 4)
+│   ├── mock/                      mock-сервер и проверка спецификации
+│   ├── tests/                     93 контрактных теста
+│   └── bruno/                     коллекция Bruno
+├── mcp-server/                    MCP-сервер (задание 5), 25 автотестов
+├── Dockerfile                     образ python:3.12-slim + gunicorn
+├── render.yaml                    Blueprint Render: сервис API и PostgreSQL
+├── sonar-project.properties       настройки анализа SonarQube/SonarCloud
+└── .github/workflows/ci.yml       test → sonar, openapi → build → deploy
+
+hci-10-frontend-group-9/           веб-клиент
+├── src/                           index.html, app.js, greeting.js
+├── tests/                         тесты node:test
+├── nginx/default.conf.template    раздача статики, прокси /api на backend
+├── Dockerfile                     образ nginx:1.27-alpine
+├── sonar-project.properties       настройки анализа
+└── .github/workflows/ci.yml       test → sonar → build
+
+hci-10-mobile-group-9/             Android-приложение (Flutter)
+├── lib/main.dart                  экран Hello World
+├── test/widget_test.dart          виджет-тест
+├── pubspec.yaml                   зависимости
+└── .github/workflows/ci.yml       flutter analyze, flutter test
+```
+
+## 2. Связи между файлами
+
+![Связи ключевых файлов репозиториев](images/files_repos.png)
+
+- **Docker Compose.** `docker-compose.yml` в основном репозитории собирает образы из Dockerfile репозиториев backend и frontend. При первом запуске PostgreSQL он применяет `docs/pinkmine_schema.sql`.
+- **Веб-клиент.** Образ frontend подставляет адрес backend в шаблон nginx. nginx проксирует запросы `/api/*` в Flask-приложение из `app/`.
+- **Mock-сервер.** Mock-сервер и контрактные тесты в `api/` строятся по спецификации `api/openapi.yaml`.
+- **CI.** Конвейер backend (`ci.yml`):
+  - берёт схему БД из основного репозитория;
+  - проверяет спецификацию;
+  - прогоняет 93 контрактных теста на mock-сервере и тесты MCP-сервера;
+  - передаёт `sonar-project.properties` в SonarCloud;
+  - собирает образ по `Dockerfile`;
+  - запускает деплой на Render через deploy hook.
+- **Render.** `render.yaml` описывает сервис на Render, который собирается из того же `Dockerfile`.
+- **Локальный SonarQube.** Скрипт `scan.sh` анализирует репозиторий с теми же `sonar-project.properties`.
+
+## 3. Инфраструктура
+
+![Инфраструктура на основе Docker](images/infra_docker.png)
+
+Локально стек запускается тремя контейнерами в одной сети Docker Compose: `web` (nginx), `backend` (gunicorn + Flask) и `db` (PostgreSQL 16 с томом `pgdata`). В облаке API и база данных развёрнуты на Render. Деплой запускает GitHub Actions после тестов и проверки качества кода в SonarCloud.
+
+## 4. Конвейер CI/CD
+
+![Конвейер CI/CD backend](images/cicd_pipeline.png)
+
+## 5. Правила работы с ветками
+
+![Правила работы с ветками](images/branching.png)
+
+## Исходный код диаграмм
+
+<details><summary>files_repos.puml</summary>
+
+```plantuml
+@startuml files_repos
+!pragma layout smetana
+title Pinkmine. Связи ключевых файлов репозиториев
+skinparam defaultFontName Arial
+skinparam shadowing false
+left to right direction
+
+package "hci-10-project-group-3" as main {
+  file "docker-compose.yml" as compose
+  file "docs/pinkmine_schema.sql" as schema
+  file "infra/sonarqube/\ndocker-compose.yml" as sonarlocal
+}
+
+package "hci-10-backend-api-group-9" as be {
+  file ".github/workflows/ci.yml" as beci
+  file "Dockerfile" as bedf
+  file "app/" as app
+  file "api/openapi.yaml" as spec
+  file "api/mock, api/tests" as mock
+  file "mcp-server/" as mcp
+  file "sonar-project.properties" as besonar
+  file "render.yaml" as render
+}
+
+package "hci-10-frontend-group-9" as wb {
+  file "Dockerfile" as wbdf
+  file "nginx/default.conf.template" as nginx
+}
+
+cloud "Render" as rnd
+cloud "SonarCloud" as sc
+
+compose --> bedf : build backend
+compose --> wbdf : build web
+compose --> schema : init PostgreSQL
+wbdf --> nginx : шаблон конфигурации
+nginx ..> app : proxy /api
+bedf --> app : COPY
+mock --> spec : по спецификации
+beci --> schema : psql в задаче test
+beci --> mock : проверка спецификации,\n93 контрактных теста
+beci --> mcp : тесты MCP
+beci --> besonar : задача sonar
+beci --> bedf : задача build
+besonar --> sc
+sonarlocal ..> besonar : scan.sh
+beci --> rnd : deploy hook
+render --> rnd : Blueprint
+render --> bedf : dockerfilePath
+@enduml
+```
+</details>
+
+<details><summary>infra_docker.puml</summary>
+
+```plantuml
+@startuml infra_docker
+!pragma layout smetana
+title Pinkmine. Инфраструктура на основе Docker
+skinparam defaultFontName Arial
+skinparam shadowing false
+
+actor "Разработчик" as dev
+actor "Пользователь" as user
+
+node "Компьютер разработчика (Docker Engine)" as host {
+  frame "docker compose: pinkmine" as compose {
+    node "web\nnginx:1.27-alpine\n:8080 → 80" as web
+    node "backend\npython:3.12-slim + gunicorn\n:8000" as api
+    database "db\npostgres:16-alpine\n:5432" as db
+    storage "volume pgdata" as vol
+  }
+  frame "docker compose: pinkmine-sonar" as sonarc {
+    node "sonarqube:10.6-community\n:9000" as sq
+  }
+}
+
+cloud "GitHub" as gh {
+  rectangle "Репозитории\nproject-group-3, backend-api,\nfrontend, mobile\n(ветки development, production)" as repos
+  rectangle "GitHub Actions\nтесты → SonarCloud → Swagger → docker build" as actions
+  rectangle "GitHub Projects" as projects
+}
+
+cloud "SonarCloud" as sc
+cloud "Render (free)" as render {
+  node "pinkmine-api\nDocker-контейнер" as rapi
+  database "pinkmine-db\nPostgreSQL" as rdb
+}
+
+dev --> web : http://localhost:8080
+dev --> sq : анализ кода
+web --> api : /api/* (proxy_pass)
+api --> db : SQL
+db -- vol
+dev --> repos : git push / PR
+repos --> actions : push, pull_request
+actions --> sc : анализ, quality gate
+actions --> render : deploy hook\n(ветка production)
+user --> rapi : HTTPS /api
+rapi --> rdb : SQL
+@enduml
+```
+</details>
+
+<details><summary>cicd_pipeline.puml</summary>
+
+```plantuml
+@startuml cicd_pipeline
+title Pinkmine. Конвейер CI/CD backend (GitHub Actions)
+skinparam defaultFontName Arial
+skinparam shadowing false
+
+start
+:push или pull request\nв development / production;
+partition "test" {
+  :поднять PostgreSQL 16 (service-контейнер);
+  :применить docs/pinkmine_schema.sql\nиз основного репозитория;
+  :ruff check;
+  :pytest + покрытие (coverage.xml);
+  :проверка api/openapi.yaml;
+  :93 контрактных теста на mock-сервере;
+  :25 тестов MCP-сервера;
+}
+if (тесты прошли?) then (нет)
+  #pink:сборка остановлена;
+  stop
+endif
+fork
+  partition "sonar" {
+    :SonarCloud: анализ кода и покрытия;
+    :ожидание quality gate;
+  }
+fork again
+  partition "openapi" {
+    :проверка api/openapi.yaml;
+    :flask openapi write → openapi.json;
+    :артефакт swagger-ui\n(index.html + openapi.yaml);
+  }
+end fork
+if (quality gate пройден?) then (нет)
+  #pink:сборка остановлена;
+  stop
+endif
+partition "build" {
+  :docker build;
+  :smoke-тест контейнера (/api/hello);
+}
+if (push в production?) then (да)
+  partition "deploy" {
+    :POST на deploy hook Render;
+    :Render собирает образ из Dockerfile\nи проверяет /api/health;
+  }
+else (нет)
+endif
+stop
+@enduml
+```
+</details>
+
+<details><summary>branching.puml</summary>
+
+```plantuml
+@startuml branching
+title Pinkmine. Правила работы с ветками
+skinparam defaultFontName Arial
+skinparam shadowing false
+
+|GitHub Projects|
+start
+:issue в колонке To do;
+:перенос в In progress;
+|Разработчик|
+:ветка feature/<issue>-<кратко>\nот development;
+:коммиты «#<issue> что сделано»;
+:PR в development\n(Closes #<issue>);
+|GitHub Projects|
+:перенос в To check;
+|CI и ревьюер|
+:CI: тесты, SonarCloud, docker build;
+:ревью другим участником;
+if (замечания?) then (да)
+  |Разработчик|
+  :исправления в той же ветке;
+  |CI и ревьюер|
+endif
+:merge в development;
+|GitHub Projects|
+:перенос в Done;
+|Тимлид|
+:PR development → production;
+:merge после зелёного CI;
+:автоматический деплой на Render;
+stop
+@enduml
+```
+</details>

@@ -1,0 +1,32 @@
+@startuml branching
+title Pinkmine. Правила работы с ветками
+skinparam defaultFontName Arial
+skinparam shadowing false
+
+|GitHub Projects|
+start
+:issue в колонке To do;
+:перенос в In progress;
+|Разработчик|
+:ветка feature/<issue>-<кратко>\nот development;
+:коммиты «#<issue> что сделано»;
+:PR в development\n(Closes #<issue>);
+|GitHub Projects|
+:перенос в To check;
+|CI и ревьюер|
+:CI: тесты, SonarCloud, docker build;
+:ревью другим участником;
+if (замечания?) then (да)
+  |Разработчик|
+  :исправления в той же ветке;
+  |CI и ревьюер|
+endif
+:merge в development;
+|GitHub Projects|
+:перенос в Done;
+|Тимлид|
+:PR development → production;
+:merge после зелёного CI;
+:автоматический деплой на Render;
+stop
+@enduml

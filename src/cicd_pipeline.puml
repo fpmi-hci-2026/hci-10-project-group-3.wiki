@@ -1,0 +1,49 @@
+@startuml cicd_pipeline
+title Pinkmine. Конвейер CI/CD backend (GitHub Actions)
+skinparam defaultFontName Arial
+skinparam shadowing false
+
+start
+:push или pull request\nв development / production;
+partition "test" {
+  :поднять PostgreSQL 16 (service-контейнер);
+  :применить docs/pinkmine_schema.sql\nиз основного репозитория;
+  :ruff check;
+  :pytest + покрытие (coverage.xml);
+  :проверка api/openapi.yaml;
+  :93 контрактных теста на mock-сервере;
+  :25 тестов MCP-сервера;
+}
+if (тесты прошли?) then (нет)
+  #pink:сборка остановлена;
+  stop
+endif
+fork
+  partition "sonar" {
+    :SonarCloud: анализ кода и покрытия;
+    :ожидание quality gate;
+  }
+fork again
+  partition "openapi" {
+    :проверка api/openapi.yaml;
+    :flask openapi write → openapi.json;
+    :артефакт swagger-ui\n(index.html + openapi.yaml);
+  }
+end fork
+if (quality gate пройден?) then (нет)
+  #pink:сборка остановлена;
+  stop
+endif
+partition "build" {
+  :docker build;
+  :smoke-тест контейнера (/api/hello);
+}
+if (push в production?) then (да)
+  partition "deploy" {
+    :POST на deploy hook Render;
+    :Render собирает образ из Dockerfile\nи проверяет /api/health;
+  }
+else (нет)
+endif
+stop
+@enduml
