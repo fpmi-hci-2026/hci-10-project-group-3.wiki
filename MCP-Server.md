@@ -1,10 +1,13 @@
 # MCP-сервер Pinkmine
 
-MVP MCP-сервера (ЛР4, задание 5) даёт AI-ассистенту доступ к проектам и задачам Pinkmine по протоколу Model Context Protocol. Агент работает от имени пользователя Pinkmine, с его правами и по тем же бизнес-правилам, что и REST API.
+MCP-сервер (спроектирован в ЛР4, задание 5; в ЛР8 переведён на общую базу проекта, задача №17) даёт AI-ассистенту доступ к проектам и задачам Pinkmine по протоколу Model Context Protocol. Агент работает от имени пользователя Pinkmine, с его правами и по тем же бизнес-правилам, что и REST API.
 
-- Код и инструкция: [mcp-server/README.md](https://github.com/fpmi-hci-2026/hci-10-backend-api-group-9/blob/main/mcp-server/README.md)
-- SDK: MCP Python SDK 2.x (`MCPServer`), хранилище SQLite по физической модели из [Схемы базы данных](Database-Schema)
+- Код и инструкция: [mcp-server/README.md](https://github.com/fpmi-hci-2026/hci-10-backend-api-group-9/blob/production/mcp-server/README.md)
+- SDK: MCP Python SDK 2.x (`MCPServer`)
+- Хранилище: та же PostgreSQL 16, что у REST API (`DATABASE_URL`, схема [Схемы базы данных](Database-Schema)), плюс таблица `agent_audit_log`. Данные, созданные в вебе или мобильном приложении, сразу видны агенту, и наоборот
 - Транспорт: stdio или Streamable HTTP
+- Проверка: официальный MCP Inspector (вызов `list_projects` вернул проекты общей базы), 25 автотестов
+- В веб-приложении в подвале есть кнопка «ИИ-агент» с инструкцией по подключению
 
 ## Архитектура
 
@@ -19,7 +22,7 @@ flowchart LR
     end
     T --> V["PinkmineService: права, правила H1–H5, версии, уведомления, журнал"]
     R --> V
-    V --> D[("SQLite + agent_audit_log")]
+    V --> D[("PostgreSQL REST API + agent_audit_log")]
 ```
 
 ## Инструменты
@@ -71,10 +74,13 @@ JSON-схема аргументов строится из аннотаций т
 
 ## Запуск и подключение
 
+Нужна запущенная база проекта (`docker compose up` в [hci-10-project-group-3](https://github.com/fpmi-hci-2026/hci-10-project-group-3)).
+
 ```bash
-cd mcp-server
+cd hci-10-backend-api-group-9/mcp-server
 pip install -r requirements.txt
-python -m pinkmine_mcp --reset
+export DATABASE_URL=postgresql://pinkmine:pinkmine@localhost:5432/pinkmine
+python -m pinkmine_mcp --reset          # демо-данные в общей базе (необязательно)
 npx @modelcontextprotocol/inspector python -m pinkmine_mcp
 ```
 
@@ -86,7 +92,11 @@ Claude Desktop (`claude_desktop_config.json`):
     "pinkmine": {
       "command": "python",
       "args": ["-m", "pinkmine_mcp"],
-      "env": {"PYTHONPATH": "<путь к mcp-server>", "PINKMINE_USER": "jessica"}
+      "env": {
+        "PYTHONPATH": "<путь к mcp-server>",
+        "PINKMINE_USER": "jessica",
+        "DATABASE_URL": "postgresql://pinkmine:pinkmine@localhost:5432/pinkmine"
+      }
     }
   }
 }

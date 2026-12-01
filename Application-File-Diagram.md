@@ -77,7 +77,7 @@ hci-10-mobile-group-9/             Android-приложение (Flutter)
 
 ![Инфраструктура на основе Docker](images/infra_docker.png)
 
-Локально стек запускается тремя контейнерами в одной сети Docker Compose: `web` (nginx), `backend` (gunicorn + Flask) и `db` (PostgreSQL 16 с томом `pgdata`). На сервере (VPS с Docker, http://31.129.97.200) API и PostgreSQL работают в Docker Compose. Деплой запускает GitHub Actions после тестов и проверки качества кода в SonarQube: образ передаётся на сервер по SSH.
+Локально стек запускается тремя контейнерами в одной сети Docker Compose: `web` (nginx), `backend` (gunicorn + Flask) и `db` (PostgreSQL 16 с томом `pgdata`). На сервере (VPS с Docker, http://62.113.106.49) в Docker Compose работают веб-клиент на nginx (порт 80, проксирует `/api/*`), API и PostgreSQL (`deploy/docker-compose.yml` бэкенда). Деплой запускает GitHub Actions при push в production после тестов и проверки качества кода в SonarQube: образы передаются на сервер по SSH, затем применяются SQL-миграции из `deploy/migrations` и проверяется `/api/health`.
 
 ## 4. Конвейер CI/CD
 
@@ -175,9 +175,10 @@ cloud "GitHub" as gh {
 }
 
 node "SonarQube\n(контейнер в GitHub Actions)" as sc
-node "Сервер (VPS, Docker)\n31.129.97.200" as render {
+node "Сервер (VPS, Docker)\n62.113.106.49" as render {
   frame "docker compose: /opt/pinkmine" as prod {
-    node "api\npinkmine-api\n:80 → 8000" as rapi
+    node "web\npinkmine-web (nginx)\n:80" as rweb
+    node "api\npinkmine-api\n:8000" as rapi
     database "db\npostgres:16-alpine" as rdb
   }
 }
@@ -191,7 +192,8 @@ dev --> repos : git push / PR
 repos --> actions : push, pull_request
 actions --> sc : анализ, quality gate
 actions --> render : образ по SSH\n(ветка production)
-user --> rapi : HTTP /api
+user --> rweb : HTTP
+rweb --> rapi : /api/* (proxy_pass)
 rapi --> rdb : SQL
 @enduml
 ```
