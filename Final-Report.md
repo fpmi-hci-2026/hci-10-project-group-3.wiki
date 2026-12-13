@@ -19,11 +19,11 @@ Pinkmine — кроссплатформенная система управле�
 
 ## 3. Автоматизированное тестирование и качество
 
-- 64 unit-теста веб-клиента (`node:test`, покрытие 89 % строк).
-- 49 UI-тестов Playwright (65 passed локально с mobile viewport; в CI production — Chromium и Firefox).
-- 122 теста `pytest` на PostgreSQL (включая 21 API-тест ЛР9), 97 контрактных тестов mock и 14 API-тестов Playwright (`e2e/tests/api.spec.js`).
-- 49 тестов Flutter (`flutter test`, покрытие 70,9 %) и 25 тестов MCP (`unittest`).
-- Покрытие превышает порог 60 % во всех компонентах (backend 89,3 %, frontend 89 %, mobile 70,9 %); во всех репозиториях настроен CI с проверкой качества (SonarQube / `flutter analyze`) до сборки.
+- 64 unit-теста веб-клиента (`node:test`, покрытие 89,1% строк).
+- 49 UI-тестов Playwright (65 passed локально с mobile viewport; в CI production Chromium и Firefox).
+- 129 тестов `pytest` на PostgreSQL (включая 21 API-тест ЛР9), 97 контрактных тестов mock и 14 API-тестов Playwright (`e2e/tests/api.spec.js`).
+- 49 тестов Flutter (`flutter test`, покрытие 70,4%) и 25 тестов MCP (`unittest`).
+- Покрытие превышает порог 60% во всех компонентах (backend 89,7%, frontend 89,1%, mobile 70,4%); во всех репозиториях настроен CI с проверкой качества (SonarQube / `flutter analyze`) до сборки.
 - Дефекты: выявлены, оформлены и закреплены регрессионными тестами 3 дефекта (`DEF-01` пагинация, `DEF-02` офлайн-очередь статусов при 409, `DEF-03` валидация несуществующих дат).
 
 ## 4. Использование ИИ: методология и выводы
