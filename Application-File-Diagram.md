@@ -28,32 +28,43 @@ hci-10-project-group-3/            основной: документация и
 hci-10-backend-api-group-9/        сервер: REST API и MCP-сервер (Python, Flask)
 ├── app/
 │   ├── __init__.py                фабрика приложения, настройки OpenAPI и Swagger UI
-│   └── api/health.py              маршруты /api/health и /api/hello
-├── tests/                         модульные тесты Flask-приложения (pytest)
+│   ├── auth.py, db.py, errors.py  аутентификация Bearer, PostgreSQL (psycopg 3), ошибки Error
+│   ├── schemas.py, serializers.py схемы marshmallow и сериализация camelCase
+│   ├── worker.py, delivery.py     фоновая обработка просрочек и доставка уведомлений
+│   └── api/                       12 модулей (auth, projects, members, roles, invites, tasks, comments, attachments, tags, notifications, dictionaries, health)
+├── tests/                         модульные и live-контрактные тесты Flask (pytest, 108 + 16 тестов)
 ├── api/
-│   ├── openapi.yaml               спецификация: 49 операций (задание 4)
+│   ├── openapi.yaml               спецификация: 41 маршрут, 53 операции, 57 схем
 │   ├── mock/                      mock-сервер и проверка спецификации
-│   ├── tests/                     93 контрактных теста
-│   └── bruno/                     коллекция Bruno
-├── mcp-server/                    MCP-сервер (задание 5), 25 автотестов
+│   ├── tests/                     97 контрактных запросов (mock и --live)
+│   └── bruno/                     коллекция Bruno (13 папок, 97 запросов)
+├── mcp-server/                    MCP-сервер на общей PostgreSQL (10 tools, 8 resources, 4 prompts, 25 тестов)
 ├── Dockerfile                     образ python:3.12-slim + gunicorn
-├── deploy/docker-compose.yml      production-окружение на сервере: API и PostgreSQL
+├── deploy/
+│   ├── docker-compose.yml         production-окружение на сервере: API, веб и PostgreSQL
+│   └── migrations/                идемпотентные SQL-миграции поверх схемы БД
 ├── sonar-project.properties       настройки анализа SonarQube
 └── .github/workflows/ci.yml       test → sonar, openapi → build → deploy (сервер)
 
-hci-10-frontend-group-9/           веб-клиент
-├── src/                           index.html, app.js, greeting.js
-├── tests/                         тесты node:test
-├── nginx/default.conf.template    раздача статики, прокси /api на backend
+hci-10-frontend-group-9/           веб-клиент (PWA, mobile-first)
+├── src/                           index.html, styles.css, app.js, api.js, board.js, validation.js, sw.js, manifest.webmanifest, icons/, img/
+├── tests/                         тесты node:test (api, board, validation, a11y — 63 сценария)
+├── nginx/default.conf.template    раздача статики (gzip, кэш), прокси /api на backend
 ├── Dockerfile                     образ nginx:1.27-alpine
 ├── sonar-project.properties       настройки анализа
-└── .github/workflows/ci.yml       test → sonar → build
+└── .github/workflows/ci.yml       test → sonar → build → deploy (сервер)
 
 hci-10-mobile-group-9/             Android-приложение (Flutter)
-├── lib/main.dart                  экран Hello World
-├── test/widget_test.dart          виджет-тест
+├── lib/
+│   ├── main.dart, theme.dart      точка входа и тема Material 3 (схема 1)
+│   ├── api/api_client.dart        клиент REST API (package:http)
+│   ├── models/                    10 доменных моделей
+│   ├── screens/                   8 экранов (вход, задачи, карточка, создание, проекты, календарь, уведомления, профиль, справка)
+│   ├── offline/                   офлайн-очередь статусов и локальное хранилище
+│   └── widgets/                   карточки задач и прогресса
+├── test/                          unit- и widget-тесты (48 тестов, покрытие ~71 %)
 ├── pubspec.yaml                   зависимости
-└── .github/workflows/ci.yml       flutter analyze, flutter test
+└── .github/workflows/ci.yml       dart format, flutter analyze → flutter test (≥ 60 %) → сборка APK
 ```
 
 ## 2. Связи между файлами
@@ -66,11 +77,11 @@ hci-10-mobile-group-9/             Android-приложение (Flutter)
 - **CI.** Конвейер backend (`ci.yml`):
   - берёт схему БД из основного репозитория;
   - проверяет спецификацию;
-  - прогоняет 93 контрактных теста на mock-сервере и тесты MCP-сервера;
+  - прогоняет 97 контрактных тестов на mock-сервере, 16 live-сценариев и тесты MCP-сервера;
   - запускает SonarQube в контейнере и анализирует код по `sonar-project.properties`;
   - собирает образ по `Dockerfile`;
   - передаёт Docker-образ на сервер по SSH и запускает его через `deploy/docker-compose.yml`.
-- **Сервер.** `deploy/docker-compose.yml` описывает production-окружение на сервере: API из того же `Dockerfile` и PostgreSQL со схемой из `docs/pinkmine_schema.sql`.
+- **Сервер.** `deploy/docker-compose.yml` описывает production-окружение на сервере: веб-клиент на nginx, API из того же `Dockerfile` и PostgreSQL со схемой `docs/pinkmine_schema.sql` и миграциями `deploy/migrations/`.
 - **Локальный SonarQube.** Скрипт `scan.sh` анализирует репозиторий с теми же `sonar-project.properties`.
 
 ## 3. Инфраструктура
@@ -132,7 +143,7 @@ nginx ..> app : proxy /api
 bedf --> app : COPY
 mock --> spec : по спецификации
 beci --> schema : psql в задаче test
-beci --> mock : проверка спецификации,\n93 контрактных теста
+beci --> mock : проверка спецификации,\n97 контрактных тестов
 beci --> mcp : тесты MCP
 beci --> besonar : задача sonar
 beci --> bedf : задача build
@@ -215,7 +226,7 @@ partition "test" {
   :ruff check;
   :pytest + покрытие (coverage.xml);
   :проверка api/openapi.yaml;
-  :93 контрактных теста на mock-сервере;
+  :97 контрактных тестов на mock-сервере;
   :25 тестов MCP-сервера;
 }
 if (тесты прошли?) then (нет)
